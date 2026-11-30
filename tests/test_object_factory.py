@@ -268,17 +268,8 @@ class ObjectFactoryTests(VSTestBase):
             name = 'test_getEventResourceAssignments'
             res = []
             org = of.createOrganization(name + 'org', 1)
-            dbo = DbScheduleEvent()
-            evt = ScheduleEvent(dbo)            
-            evt.setEventName(name)
-            evt.setEventStartTime('10:00:00')
-            evt.setEventDate(super().now())
-            evt.setEventCreateUser(1)
-            evt.setEventUpdateUser(1)
-            evt.setEventDuration(60)
-            evt.save()
-            evt.setOrganization(org)
-            evt.save()
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             dbor1 = DbResource()
             r1 = Resource(dbor1)
             r1.setName(name + '1')
@@ -300,7 +291,7 @@ class ObjectFactoryTests(VSTestBase):
             r3.save()
             evt.resources.append(r1)
             evt.resources.append(r2)
-            dbo.resources.set([dbor1, dbor2])
+            evt.myDb.resources.set([dbor1, dbor2])
             evt.save()
             result = of.getEventResourceAssignments(evt, res)
         except Exception as e:
@@ -319,17 +310,8 @@ class ObjectFactoryTests(VSTestBase):
             name = 'test_getEventResourcesNoEvt'
             res = []
             org = of.createOrganization(name + 'org', 1)
-            dbo = DbScheduleEvent()
-            evt = ScheduleEvent(dbo)            
-            evt.setEventName(name)
-            evt.setEventStartTime('10:00:00')
-            evt.setEventDate(super().now())
-            evt.setEventCreateUser(1)
-            evt.setEventUpdateUser(1)
-            evt.setEventDuration(60)
-            evt.save()
-            evt.setOrganization(org)
-            evt.save()
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             dbor1 = DbResource()
             r1 = Resource(dbor1)
             r1.setName(name + '1')
@@ -351,7 +333,7 @@ class ObjectFactoryTests(VSTestBase):
             r3.save()
             evt.resources.append(r1)
             evt.resources.append(r2)
-            dbo.resources.set([dbor1, dbor2])
+            evt.myDb.resources.set([dbor1, dbor2])
             evt.save()
             result = of.getEventResources()
         except Exception as e:
@@ -370,17 +352,8 @@ class ObjectFactoryTests(VSTestBase):
             name = 'test_getEventResourcesForEvt'
             res = []
             org = of.createOrganization(name + 'org', 1)
-            dbo = DbScheduleEvent()
-            evt = ScheduleEvent(dbo)            
-            evt.setEventName(name)
-            evt.setEventStartTime('10:00:00')
-            evt.setEventDate(super().now())
-            evt.setEventCreateUser(1)
-            evt.setEventUpdateUser(1)
-            evt.setEventDuration(60)
-            evt.save()
-            evt.setOrganization(org)
-            evt.save()
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             dbor1 = DbResource()
             r1 = Resource(dbor1)
             r1.setName(name + '1')
@@ -402,7 +375,7 @@ class ObjectFactoryTests(VSTestBase):
             r3.save()
             evt.resources.append(r1)
             evt.resources.append(r2)
-            dbo.resources.set([dbor1, dbor2])
+            evt.myDb.resources.set([dbor1, dbor2])
             evt.save()
             result = of.getEventResources(evt)
         except Exception as e:
@@ -420,7 +393,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             LoaderManager().load()
             org = of.createOrganization(name + 'org', 1)
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             job1 = of.getNewJob(skill,1,evt)
             job1.count.value=1
@@ -1176,7 +1150,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name, 1, org)
+            evt = of.getNewEvent(name, 1, org, loc=loc)
             evt.save()
             ep = of.getNewEventPreference(vol,evt,1)
             ep.setVolunteer(vol)
@@ -1241,8 +1216,8 @@ class ObjectFactoryTests(VSTestBase):
             #org.save()
             skill = of.getNewSkill(name,1,org)
             skill.save()
-            evt = of.getNewEvent(name, 1, org)
-            evt.save()
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             job = of.getNewJob(skill,1,evt)
             job.delete()
             result = of.getDeletedJob(job.getJobID())
@@ -1266,7 +1241,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name, 1, org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             job = of.getNewJob(skill,1,evt)
             evt.addJob(job)
@@ -1294,7 +1270,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name, 1, org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             job = of.getNewJob(skill,1,evt)
             evt.addJob(job)
@@ -1678,17 +1655,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            dbo = DbScheduleEvent()
-            evt = ScheduleEvent(dbo)            
-            evt.setEventName(name)
-            evt.setEventStartTime('10:00:00')
-            evt.setEventDate(super().now())
-            evt.setEventCreateUser(1)
-            evt.setEventUpdateUser(1)
-            evt.setEventDuration(60)
-            evt.save()
-            evt.setOrganization(org)
-            evt.save()
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc) 
             evt.delete()
             result = of.getDeletedScheduleEvent(evt.getEventID())
         except Exception as e:
@@ -1966,7 +1934,8 @@ class ObjectFactoryTests(VSTestBase):
             hh = of.getNewHousehold('1',name,1,org)
             vol = of.getNewVolunteer(hh,1,org)
             vs = of.getNewVolunteerSkill(vol,sk,1)
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             vsa = of.getNewVolunteerSkillAssignment(vs,evt,1)
             vsa.delete()
             result = of.getDeletedVolunteerSkillAssignment(vsa.getVolunteerSkillAssignmentID())
@@ -1989,7 +1958,8 @@ class ObjectFactoryTests(VSTestBase):
             hh = of.getNewHousehold('1',name,1,org)
             vol = of.getNewVolunteer(hh,1,org)
             vs = of.getNewVolunteerSkill(vol,sk,1)
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             vsa = of.getNewVolunteerSkillAssignment(vs,evt,1)
             vsa.delete()
             result = of.getDeletedVolunteerSkillAssignments()
@@ -2051,7 +2021,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result = of.getEvent(evt.getEventID())
         except Exception as e:
             err = e
@@ -2076,7 +2047,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             ep = of.getNewEventPreference(vol,evt,1)
             result = of.getEventPreference(oid=ep.getPreferenceID())
         except Exception as e:
@@ -2102,7 +2074,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             of.getNewEventPreference(vol,evt,1)
             result = of.getEventPreferences()
         except Exception as e:
@@ -2139,7 +2112,7 @@ class ObjectFactoryTests(VSTestBase):
             org = of.createOrganization(name, 1)
             #org.save()
             of.getNewEventRecurrence(1,1,1)
-            result = of.getEventRecurrences()
+            result = of.getEventRecurrences() 
         except Exception as e:
             err = e
             super().handleException(e)
@@ -2156,7 +2129,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             res = of.getNewResource(name, 1, org)
             evt.addResource(res)
             result = of.getEventResources()
@@ -2179,7 +2153,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result =  of.getEvents()
         except Exception as e:
             err = e
@@ -2234,7 +2209,8 @@ class ObjectFactoryTests(VSTestBase):
             org = of.createOrganization(name, 1)
             #org.save()
             skill = of.getNewSkill(name,1,org)
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             job = of.getNewJob(skill, 1,evt)
             result = of.getJob(job.getJobID())
         except Exception as e:
@@ -2258,7 +2234,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             job = of.getNewJob(skill,1,evt)
             evt.addJob(job)
@@ -2285,7 +2262,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             job = of.getNewJob(skill,1,evt)
             of.getNewJobAssignment(job,vol,1)
@@ -2307,8 +2285,9 @@ class ObjectFactoryTests(VSTestBase):
             org = of.createOrganization(name, 1)
             #org.save()
             skill = of.getNewSkill(name,1,org)
-            evt1 = of.getNewEvent(name + '1', 1, org)
-            job1 = of.getNewJob(skill,1,evt1)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name + '1',1,org, loc=loc)
+            job1 = of.getNewJob(skill,1,evt)
             result = of.getJobs()
         except Exception as e:
             err = e
@@ -2326,11 +2305,12 @@ class ObjectFactoryTests(VSTestBase):
             org = of.createOrganization(name, 1)
             #org.save()
             skill = of.getNewSkill(name,1,org)
-            evtDbo1 = of.getNewEvent(name + '1', 1, org, dbo=True)
+            loc = of.getNewLocation(name,1,org)
+            evtDbo1 = of.getNewEvent(name + '1', 1, org, dbo=True, loc=loc)
             evtDbo1.eventDuration = 60
             evtDbo1.save()
             of.getNewJob(skill,1,evtDbo1,dbo=True)
-            evtDbo2 = of.getNewEvent(name + '2', 1, org, dbo=True)
+            evtDbo2 = of.getNewEvent(name + '2', 1, org, dbo=True, loc=loc)
             job2 = of.getNewJob(skill,1,evtDbo2,dbo=True )
             #for dbo in DbScheduleEvent.objects.all():
             #    print(str(dbo.organization_id) + ' ') 
@@ -2463,7 +2443,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            result = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            result = of.getNewEvent(name, 1, org, loc=loc)
         except Exception as e:
             err = e
             super().handleException(e)
@@ -2479,7 +2460,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             res = of.getNewResource(name,1,org)
             result = of.getNewEventJoinToResource(evt,res,1)
         except Exception as e:
@@ -2505,7 +2487,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result = of.getNewEventPreference(vol,evt,1)
         except Exception as e:
             err = e
@@ -2538,7 +2521,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             result = of.getNewJob(skill,1,evt)
         except Exception as e:
@@ -2561,7 +2545,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             job = of.getNewJob(skill,1,evt)
             evt.addJob(job)
@@ -2993,7 +2978,8 @@ class ObjectFactoryTests(VSTestBase):
             vol = of.getNewVolunteer(hh,1,org)
             skill = of.getNewSkill(name,1,org)
             vs = of.getNewVolunteerSkill(vol,skill,1)
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result = of.getNewVolunteerSkillAssignment(vs,evt,1)
         except Exception as e:
             err = e
@@ -3063,7 +3049,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             end = DT.strptime('2100-01-01', '%Y-%m-%d')
             result = of.getOpenDatesBefore(end, org)
         except Exception as e:
@@ -3082,13 +3069,10 @@ class ObjectFactoryTests(VSTestBase):
             org = of.createOrganization(name, 1)
             #org.save()
             loc = of.getNewLocation(name,1,org)
-            evt1 = of.getNewEvent(name, 1, org)
+            evt1 = of.getNewEvent(name, 1, org, loc=loc)
             e1id = evt1.getEventID()
-            evt1.setLocation(loc)
             evt1.save()
-            evt2 = of.getNewEvent('evt2', 1, org)
-            evt2.setLocation(loc)
-            evt2.save()
+            evt2 = of.getNewEvent('evt2', 1, org, loc=loc)
             result = of.getOtherEvents(e1id,org)
         except Exception as e:
             err = e
@@ -3255,17 +3239,12 @@ class ObjectFactoryTests(VSTestBase):
         result = None
         try:
             org = of.createOrganization(name, 1)
-            #org.save()
-            evt = of.getNewEvent(name,1,org)
             loc = of.getNewLocation(name,1,org)
-            er = of.getNewEventRecurrence(1,1,1)
-            evt.setRecurrence(er)
-            evt.setLocation(loc)
-            evt.save()
-            mdb = evt.myDb
-            mdb.organization_id = org.getOrganizationID()
-            mdb.recurrence_id = er.getRecurrenceID()
-            mdb.save()
+            #er.printDict()
+            evt = of.getNewEvent(name,1,org, loc=loc)
+            er = of.getNewEventRecurrence(1,1,1, evt)
+            #er.printDict()
+            #print(str(org.myDb.organizationID) + ' ' + str(DbEventRecurrence.objects.all().first().event.organization.organizationID))
             result = of.getRecurringEvents(org)
         except Exception as e:
             err = e
@@ -3422,7 +3401,8 @@ class ObjectFactoryTests(VSTestBase):
             res = of.getNewResource(name,1,org)
             res.setCount(10)
             res.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result = of.getResourceAvailabilities(evt)
         except Exception as e:
             err = e
@@ -3458,7 +3438,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             res = of.getNewResource(name,1,org)
             of.getNewEventJoinToResource(evt,res,1, 5)
             result = of.getResourceUsage(evt,res)
@@ -3495,7 +3476,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result = of.getScheduleEvent(evt.getEventID())
         except Exception as e:
             err = e
@@ -3512,7 +3494,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             result = of.getScheduleEvents()
         except Exception as e:
             err = e
@@ -3874,7 +3857,8 @@ class ObjectFactoryTests(VSTestBase):
             vol = of.getNewVolunteer(hh,1,org)
             skill = of.getNewSkill(name,1,org)
             vs = of.getNewVolunteerSkill(vol,skill,1)
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             vsa = of.getNewVolunteerSkillAssignment(vs,evt,1)
             result = of.getVolunteerSkillAssignment(vsa.volunteerSkillAssignmentID.value)
         except Exception as e:
@@ -3896,7 +3880,8 @@ class ObjectFactoryTests(VSTestBase):
             vol = of.getNewVolunteer(hh,1,org)
             skill = of.getNewSkill(name,1,org)
             vs = of.getNewVolunteerSkill(vol,skill,1)
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             of.getNewVolunteerSkillAssignment(vs,evt,1)
             result = of.getVolunteerSkillAssignments()
         except Exception as e:
@@ -4022,7 +4007,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('1')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name, 1, org,loc=loc)
             skill = of.getNewSkill(name, 1, org)
             job = of.getNewJob(skill,1,evt)
             evt.setEventDate(DT.now())
@@ -4168,7 +4154,8 @@ class ObjectFactoryTests(VSTestBase):
             vol.setVolunteerFirstName('two')
             vol.setVolunteerLastName(name)
             vol.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             ep = of.getNewEventPreference(vol,evt,1)
             ep.delete()
             result = of.getDeletedEventPreferences()
@@ -4185,9 +4172,6 @@ class ObjectFactoryTests(VSTestBase):
         name = "test_getDeletedEventRecurrences"
         result = None
         try:
-            org = of.createOrganization(name, 1)
-            #org.save()
-            evt = of.getNewEvent(name,1,org)
             er = of.getNewEventRecurrence(1,1,1)
             er.delete()
             result = of.getDeletedEventRecurrences()
@@ -4224,7 +4208,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name, 1, org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             skill = of.getNewSkill(name,1,org)
             j = of.getNewJob(skill,1,evt)
             j.delete()
@@ -4449,7 +4434,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             evt.delete()
             result = of.getDeletedScheduleEvents()
         except Exception as e:
@@ -4615,8 +4601,8 @@ class ObjectFactoryTests(VSTestBase):
         result = None
         try:
             org = of.createOrganization(name, 1)
-            #org.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             res = of.getNewResource(name,1,org)
             ejr = of.getNewEventJoinToResource(evt,res,1, 5)
             result = of.getEventJoinToResource(evt,res)
@@ -4635,7 +4621,8 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            evt = of.getNewEvent(name,1,org)
+            loc = of.getNewLocation(name,1,org)
+            evt = of.getNewEvent(name,1,org, loc=loc)
             res = of.getNewResource(name,1,org)
             ejr = of.getNewEventJoinToResource(evt,res,1, 5)
             result = of.getEventJoinToResources()

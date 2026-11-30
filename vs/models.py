@@ -786,6 +786,11 @@ class DbEventRecurrence(models.Model):
     recurrenceUpdateDate = models.DateField(auto_now=True)
     completelyBuilt = models.BooleanField(default=False)
     deleteFlag = models.BooleanField(default=False)
+    event = models.OneToOneField('DbScheduleEvent',
+                                    on_delete=models.SET_NULL,
+                                    null=True,
+                                    blank=True,
+                                    related_name='recurrence')
     recurrenceType = models.ForeignKey(DbRecurrenceType,
                                         on_delete=models.CASCADE,
                                         null=True,
@@ -793,11 +798,18 @@ class DbEventRecurrence(models.Model):
                                         related_name='recurrences')
 
     def __str__(self):
-        return str(self.recurrenceID) + ' start: ' + str(self.startDate)\
-            + ' end: ' + str(self.endDate) + ' completely built: ' + str(self.completelyBuilt)
-
+        result = str(self.recurrenceID) + ' start: ' + str(self.startDate)\
+            + ' end: ' + str(self.endDate) + ' completely built: ' \
+            + str(self.completelyBuilt) + ' id: ' + str(self.recurrenceID) + ' type: ' \
+            + str(self.recurrenceType) + '\nevent: ' + str(self.event)
+        if self.event:
+            result += '\nevent.organizationID: '
+            result += str(self.event.organization_id)
+        return result 
+    
 class DbScheduleEvent(models.Model):
     eventID = models.AutoField(primary_key=True)
+    scheduleID = models.IntegerField(null=True,blank=True)
     eventName = models.CharField(max_length=255)
     eventDate = models.DateField()
     eventStartTime = models.CharField(max_length=8)
@@ -809,30 +821,21 @@ class DbScheduleEvent(models.Model):
     acccepted = models.BooleanField(default=False)
     deleteFlag = models.BooleanField(default=False)
     location = models.ForeignKey(DbLocation,
-                                    on_delete=models.CASCADE,
+                                    on_delete=models.SET_NULL,
                                     null=True,
                                     blank=True,
-                                    related_name='events')
-    recurrence = models.ForeignKey(DbEventRecurrence,
-                                    on_delete=models.CASCADE,
-                                    null=True,
-                                    blank=True,
+                                    default=None,
                                     related_name='events')
     organization = models.ForeignKey(
                                     DbOrganization, 
                                     on_delete=models.CASCADE,
                                     null=True,
                                     blank=True,
+                                    default=None,
                                     related_name='events')
     resources = models.ManyToManyField(DbResource,
                                     through='DbEventJoinToResource',
                                     related_name='events')
-    schedule = models.ForeignKey(
-        "DbSchedule",
-            on_delete=models.SET_NULL,
-            null=True,
-            blank=True,
-            related_name='events')
 
     def __str__(self): 
         return 'DbScheduleEvent {eventID: ' + str(self.eventID) +\

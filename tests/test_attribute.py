@@ -7,6 +7,7 @@ from vscode.base.base import *
 from vscode.base.business_objects  import *
 from vs.models import *
 from vscode.val.vals import ValueTableManager
+from tests.DataLoader import DataLoader
 
 class VolunteerSchedulerAttributeTests(TestCase):
     
@@ -14,7 +15,7 @@ class VolunteerSchedulerAttributeTests(TestCase):
         err = None
         try:
             LoaderManager().load()
-            TestDataLoader().load()
+            DataLoader().load()
         except Exception as e:
             logger.opt(exception=True).debug(e)
             err = e

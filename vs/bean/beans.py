@@ -3721,6 +3721,7 @@ class TeamEditBean(DefaultBean):
         tid = request.GET.get('id')
         #print('TeamEditBean setup ' + str(self.sessionData.projectID))
         team = self.of.getTeam(oid=tid)
+        result['oid']= tid 
         result['name'] = team.getTeamName()
         result['orgID'] = orgid
         result['projectID'] = self.sessionData.projectID

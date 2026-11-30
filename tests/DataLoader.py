@@ -438,12 +438,13 @@ class DataLoader(VSBase):
         ev.setEventCreateUser(lid)
         ev.setEventUpdateUser(lid)
         ev.setLocation(loc)
-        ev.setRecurrence(eri)
         ev.addJob(j)
         ev.addResource(res)
         ev.addResourceJoin(ejr)
         #ev.printDict()
         ev.save()
+        eri.setEvent(ev)
+        eri.save()
         #ev.printDict()
         sched = of.getNewSchedule(dt,dt,1,org)
         sched.addEvent(ev)
@@ -465,7 +466,7 @@ class DataLoader(VSBase):
         assert ev2,'no event for id ' + str(ev.getEventID())
         assert ev2.organization, 'no event organization'
         assert ev2.location, 'no event location'
-        assert ev2.recurrence, ' no event recurrence'
+        assert ev2.getRecurrence, ' no event recurrence'
         assert ev2.resources, 'no event resources'
         assert ev2.resourceJoins, 'no event resources'
         assert ev2.getJobs(), ' no event jobs'

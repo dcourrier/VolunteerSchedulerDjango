@@ -1,5 +1,6 @@
 from datetime import datetime as DT, date
 from dateutil.relativedelta import relativedelta
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import connection,transaction
 from django.db.models import Q
 from django.db.utils import IntegrityError
@@ -17,7 +18,6 @@ from vscode.msgr.msgr import *
 from vscode.utils.exceptions import *
 from vscode.val.vals import *
 from vs.models import *
-
 
 class BusinessObject(BusinessObjectBase):
     _instance = None
@@ -9099,7 +9099,14 @@ class ScheduleEvent(BusinessObject):
         return self.recurrence
     
     def setRecurrence(self, recurrence):
+        if isinstance(recurrence, DbEventRecurrence):
+            recurrence = EventRecurrence(recurrence)
         self.recurrence = recurrence
+        #print('\nevent setRecurrence ' + str(recurrence))
+        if recurrence:
+            self.myDb.recurrence = recurrence.myDb
+            #self.printDict()
+            recurrence.setEvent(self) 
         
     def setResources(self, resources):
         self.resources = resources
@@ -9189,8 +9196,6 @@ class ScheduleEvent(BusinessObject):
             if isinstance(self.location, DbLocation):
                 self.location = Location(myDb=self.location)                
             self.myDb.location_id = self.location.getLocationID()
-        if self.recurrence:
-            self.myDb.recurrence_id = self.recurrence.getRecurrenceID()
         if self.schedule:
             self.myDb.schedule_id = self.schedule.getScheduleID()
         if self.eventID.value:
@@ -9206,6 +9211,8 @@ class ScheduleEvent(BusinessObject):
                         self.myDb.jobs.add(j)
                     else:
                         self.myDb.jobs.add(j.myDb)
+        if self.recurrence:
+            self.myDb.recurrence = self.recurrence.myDb 
             
     def fromDb(self):
         for name, att in self.myDb.__dict__.items():
@@ -9225,10 +9232,8 @@ class ScheduleEvent(BusinessObject):
             self.organization = Organization(self.myDb.organization)
         if self.myDb.location_id:
             self.location = Location(self.myDb.location)
-        if self.myDb.recurrence_id:
+        if hasattr(self.myDb, 'recurrence'):
             self.recurrence = EventRecurrence(self.myDb.recurrence)
-        if self.myDb.schedule_id:
-            self.schedule = Schedule(self.schedule)
         self.resources.clear()
         self.jobs.clear()
         if self.myDb.eventID:
@@ -9548,7 +9553,7 @@ class Schedule(BusinessObject):
         #print('after EventRejecter() ' + self.__class__.__name__)
         self.flagDeleted()
         #print('after flagDeleted() ' + self.__class__.__name__)
-        key = self.getScheduleStatus().getScheduleStatisKey()
+        key = self.getScheduleStatus().getScheduleStatusKey()
         if key == ScheduleStatus.ACCEPTED:
             for sei in self.events:
                 sei.setEventUpdateUser(loginID)
@@ -9566,19 +9571,6 @@ class Schedule(BusinessObject):
         if self.scheduleStatus:
             self.myDb.scheduleStatus = self.scheduleStatus.myDb
             self.myDb.secheduleStatus_id = self.scheduleStatus.getScheduleStatusID()
-        if self.getScheduleID() and self.events:
-            lis = list(self.myDb.events.all())
-            evts = self.events
-            for evt in evts:
-                if isinstance(evt,ScheduleEvent):
-                    evt = evt.myDb
-                if evt in lis:
-                    continue 
-                self.myDb.events.add(evt.myDb)
-            if lis:
-                for evt in lis:
-                    if evt not in evts:
-                        evt.delete()
                     
     def fromDb(self):
         for name, att in self.myDb.__dict__.items():
@@ -9597,10 +9589,6 @@ class Schedule(BusinessObject):
                 self.organization = Organization(self.myDb.organization)
             if self.myDb.scheduleStatus:
                 self.scheduleStatus = ScheduleStatus(self.myDb.scheduleStatus)
-            self.events.clear()
-            if self.myDb.scheduleID and self.myDb.events and self.myDb.events.exists() > 0:
-                for evt in self.myDb.events.all():
-                    self.events.append(ScheduleEvent(evt))
 
     def validate(self):
         result = True
@@ -10349,6 +10337,7 @@ class EventRecurrence(BusinessObject):
         self.recurrenceUpdateDate = DateAttribute("recurrenceUpdateDate")
         self.completelyBuilt = BooleanAttribute("completelyBuilt")
         self.recurrenceType = None
+        self.event = None
         super().__init__()
         self.myDb = myDb
         if myDb:
@@ -10407,7 +10396,7 @@ class EventRecurrence(BusinessObject):
         return result
     
     def getDisplayString(self):
-        sb = str(RecurrenceType.getRecurrenceTypeNameForId(self.getTypeID()))
+        sb = ""
         if self.startDate != None and self.startDate.getValue() != None:
             sb += " from "
             sb += self.startDate.getValue().strftime(VSBase.DATE_FMT)
@@ -10418,6 +10407,23 @@ class EventRecurrence(BusinessObject):
         sb += ' id: '
         sb += str(self.recurrenceID)
         return sb
+    
+    def setEvent(self, evt):
+        self.event = evt
+        if evt:
+            if isinstance(evt, DbScheduleEvent):
+                self.myDb.event = evt
+            else:
+                self.myDb.event = evt.myDb
+            
+    def getEvent(self):
+        return self.event
+    
+    def getEventID(self):
+        result = None
+        if self.event:
+            result = self.event.getEventID()
+        return result
 
     def getRecurrenceID(self):
         return self.recurrenceID.value
@@ -10526,6 +10532,8 @@ class EventRecurrence(BusinessObject):
             self.myDb.__dict__[name] = a
         if self.recurrenceType:
             self.myDb.recurrenceType_ID = self.recurrenceType.getRecurrenceTypeID()
+        if self.event:
+            self.myDb.event_id = self.getEventID()
             
     def fromDb(self):
         for name, att in self.myDb.__dict__.items():
@@ -11148,7 +11156,7 @@ class ObjectFactory(VSBase):
         result = 0
         for dbo in DbEventJoinToResource.objects.filter(resource_id=res.getResourceID())\
         .filter(event_id=sei.getEventID()): 
-                result += dbo.count
+                result += dbo.used
         return result
     
     def getDeletedResources(self, org=None):
@@ -11172,18 +11180,14 @@ class ObjectFactory(VSBase):
         return result
     
     def getRecurringEvents(self, org):
-        orgid = self.getOrgid(org)
         result = []
-        evts = DbScheduleEvent.objects.exclude(deleteFlag=True)\
-        .filter(organization_id=orgid)
-        #print(evts)
-        for evt in evts:
-            print(str(evt.recurrence_id))
-            if evt.recurrence_id:
-                er = evt.recurrence
-                #print(str(er))
-                if er and not er.completelyBuilt:
-                    result.append(ScheduleEvent(evt))
+        orgid = self.getOrgid(org)
+        ers = DbEventRecurrence.objects.filter(event__organization__organizationID=orgid)
+        for er in ers:
+            #print('\nof getRecurringEvents ' + str(ers))
+            eRec = EventRecurrence(er)
+            if not eRec.getCompletelyBuilt():
+                result.append(ScheduleEvent(er.event))
         return result    
 
     def getDeletedSecurityGroups(self, org=None):
@@ -11570,12 +11574,21 @@ class ObjectFactory(VSBase):
             pass
         return result
     
-    def getNewEventRecurrence(self, uid, typeID, interval=1):
-        dbo = DbEventRecurrence.objects.create(recurrenceCreateUser=uid,
+    def getNewEventRecurrence(self, uid, typeID, interval=1,evt=None,dbo=False):
+        db = DbEventRecurrence.objects.create(recurrenceCreateUser=uid,
                                                recurrenceUpdateUser=uid,
                                                recurrenceType_id=typeID,
                                                intervalAmount=interval)
-        result = EventRecurrence(myDb=dbo)
+        if evt:
+            if isinstance(evt,ScheduleEvent):
+                db.event = evt.myDb
+            else:
+                db.event = evt
+            db.save()
+        if dbo:
+            result=db
+        else:
+            result = EventRecurrence(myDb=db)
         return result
     
     def getEventPreference(self, vol=None, oid=None):
@@ -11603,13 +11616,13 @@ class ObjectFactory(VSBase):
                                                 preferenceUpdateUser=uid)
         return EventPreference(dbo)
     
-    def getNewEventJoinToResource(self,evt,res,uid,count=0):
+    def getNewEventJoinToResource(self,evt,res,uid,used=0):
         dbo = DbEventJoinToResource.objects.create(
                                             event_id=evt.getEventID(),
                                             resource_id=res.getResourceID(),
                                             createUser=uid,
                                             updateUser=uid,
-                                            count=count)
+                                            used=used)
         return EventJoinToResource(dbo)
     
     def getNewResource(self, name,uid,org, dbo=False):
@@ -12085,9 +12098,9 @@ class ObjectFactory(VSBase):
             Collections.sort(result)        
         return result
     
-    def getNewEvent(self,name, uid, org, sei=None, dbo=False):
+    def getNewEvent(self,name, uid, org, sei=None, loc=None, dbo=False):
         orgid = self.getOrgid(org)
-        dbo1 = DbScheduleEvent.objects.create(
+        db = DbScheduleEvent.objects.create(
                             eventDate=DT.now(),
                             eventDuration=1,
                             eventStartTime='00:00',
@@ -12096,12 +12109,19 @@ class ObjectFactory(VSBase):
                             eventUpdateUser=uid,
                             organization_id=orgid)
         
-        result = ScheduleEvent(dbo1)
+        result = ScheduleEvent(db)
+        saveNeeded = False
         if sei:
             result.clone(sei)
+            saveNeeded = True
+        if loc:
+            result.setLocation(loc)
+            saveNeeded = True
+        if saveNeeded:
             result.save()
+            ##result.printDict()
         if dbo:
-            result = dbo1 
+            result = db 
         return result
     
     def getEvent(self, oid, dbo=False):
@@ -12120,7 +12140,7 @@ class ObjectFactory(VSBase):
         dbos = None
         result = []
         if schedule:
-            dbos = DbScheduleEvent.objects.exclude(deleteFlag=True).filter(schedule_id=schedule.getScheduleID())
+            dbos = DbScheduleEvent.objects.exclude(deleteFlag=True).filter(scheduleID=schedule.getScheduleID())
         elif org and not start and not end:
             orgid = self.getOrgid(org)
             dbos = DbScheduleEvent.objects.exclude(deleteFlag=True)\
@@ -12714,7 +12734,7 @@ class ObjectFactory(VSBase):
         .filter(eventDate__lte=start)
         for dbo in dbos:
             #print(dbo)
-            if dbo.schedule_id:
+            if dbo.scheduleID:
                 continue
             result.append(ScheduleEvent(dbo))
         return result  

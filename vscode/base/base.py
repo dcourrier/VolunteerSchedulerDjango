@@ -296,7 +296,7 @@ class VSBase(ABC):
                     else:
                         print(str(key) + ': None')
                 except:
-                    'puked on key: ' + str(key)
+                    print('puked on key: ' + str(key))
 
     def stringToBool(self,val):
         truthMapping = {
