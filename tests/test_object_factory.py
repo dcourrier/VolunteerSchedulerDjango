@@ -643,8 +643,9 @@ class ObjectFactoryTests(VSTestBase):
         result2 = None
         try:
             org = of.getOrganization(1)
-            result1 = of.getSecurityGroups()
-            result2 = of.getSecurityGroups(org)
+            #print('test_getSecurityGroups ' + str(org))
+            result1 = of.getSecurityGroups(dbo=True)
+            result2 = of.getSecurityGroups(org, dbo=True)
         except Exception as e:
             err = e
             super().handleException(e)
@@ -652,7 +653,7 @@ class ObjectFactoryTests(VSTestBase):
         assert result1, "no output"
         assert len(result1) == 10, 'wrong count expected 10, but got ' + str(len(result1))
         assert result2, "no output w/ org"
-        assert len(result2) == 5, 'wrong count expected 5, but got ' + str(len(result1))
+        assert len(result2) == 5, 'wrong count expected 5, but got ' + str(len(result2))
  
     def test_getSkill(self):
         LoaderManager().load()
@@ -1332,7 +1333,7 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            li = of.getNewLogin(name,1,org)
+            li = of.getNewLogin(name,name,1,name,org)
             li.save()
             li.delete()
             #print(li)
@@ -2583,7 +2584,7 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            result = of.getNewLogin(name,1,org)
+            result = of.getNewLogin(name,name,1,name,org)
         except Exception as e:
             err = e
             super().handleException(e)

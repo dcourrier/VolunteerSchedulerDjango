@@ -3,17 +3,45 @@
 {% cotton basicLayout title='Logins' help='/vs/help?loginList'%}
 <c-slot name='extraHead'>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
-</c-slot>
-<script type="text/javascript">
+</c-slot><script type="text/javascript">
 	function loaded() {
 		    const element = document.getElementById('securityGroups');
 		    const choices = new Choices(element, {
 		      removeItemButton: true, // Adds an 'x' button to remove selected tags
+		      closeDropdownOnSelect: true,
 		      placeholder: true,
 		      placeholderValue: 'Choose security groups...',
 		    });
-}
+	}
+	
+	function validate() {
+		var err = false;
+		var msg = '';
+		var login = document.getElementById('login').value;
+		if (isEmpty(login)) {
+			err = true;
+			msg += 'login not specified\n';
+		}
+		var name = document.getElementById('name').value;
+		if (isEmpty(name)) {
+			err = true;
+			msg += 'name not specified\n';
+		}
+		var secret = document.getElementById('secret').value;
+		if (isEmpty(secret)) {
+			err = true;
+			msg += 'secret not specified\n';
+		}
+		if(err) {
+			alert(msg);
+			return false;
+		} else {
+			return true;
+		}
+	}
+
 </script>
+
 {% VSAuthorizer _type=ADD_LOGIN %}
 	<form action='/vs/addLogin' method='post'>
 	{% csrf_token %}
@@ -66,7 +94,8 @@
 	            <td>
                     <button
                     	type='submit' 
-                        class="reset-style">Save</button>&nbsp
+                        class="reset-style" 
+                        onclick='return validate();'>Save</button>&nbsp
                     <button 
                     type="button" 
                     onclick="window.location.href='/vs/home/'">
@@ -80,7 +109,6 @@
                     {{table|safe}}
 {% VSAuthorizer_end %}
 <c-slot name='endOfBody'>
-  </script>
 <script src="D:\eclipseWorkspace\VolunteerScheduler\node_modules\choices.js\public\assets\scripts\choices.min.js"></script>
 </c-slot>
 

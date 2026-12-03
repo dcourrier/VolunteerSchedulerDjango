@@ -318,4 +318,12 @@ function checkForModal(link) {
 			window.location.replace(newRef)
 			var modal = document.getElementById("myModal");
 		  	modal.style.display = "none";
-	}
+		}
+
+		function isEmpty(value) {
+			  if (value == null) return true; // null or undefined
+			  if (typeof value === 'string' || Array.isArray(value)) return value.trim ? value.trim().length === 0 : value.length === 0;
+			  if (value instanceof Map || value instanceof Set) return value.size === 0;
+			  if (typeof value === 'object') return Object.keys(value).length === 0;
+			  return false;
+		}
