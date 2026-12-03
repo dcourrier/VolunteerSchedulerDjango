@@ -10846,26 +10846,40 @@ class ObjectFactory(VSBase):
                 result.append(Project(obj))
         return result
     
-    def getSecurityGroups(self, org=None):
+    def getSecurityGroups(self, org=None, dbo=False):
         result = []
+        orgid = self.getOrgid(org)
         if org:
-            dbos = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(organization__organizationID=org.organizationID.value)
+            orgid = self.getOrgid(org)
+            dbos = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(organization_id=orgid)
         else:    
             dbos = DbSecurityGroup.objects.exclude(deleteFlag=True)
-        for dbo in dbos:
-            sg = SecurityGroup(dbo)
+        if dbo:
+            result = dbos
+        else:
+            for db in dbos:
+                sg = SecurityGroup(db)
             #print (str(sg))
             result.append(sg)
         return result
     
-    def getLogins(self, org=None):
+    def getLogins(self, org=None, dbo=False):
         result = []
-        dbos = DbLogin.objects.all().exclude(deleteFlag=True)
-        for dbo in dbos:
-            if dbo.organization and dbo.organization.organizationID and org and org.organizationID.value:
-                if dbo.organization.organizationID != org.organizationID.value:
-                    continue
-            result.append(Login(dbo))
+        dbs = []
+        if org:
+            orgid = self.getOrgid(org)
+            dbos = DbLogin.objects.exclude(deleteFlag=True)\
+            .order_by('login').filter(organization_id=orgid)
+            for db in dbos:
+                if db.organization_id and db.organization_id == orgid:
+                    dbs.append(db)
+        else:
+            dbs = DbLogin.objects.exclude(deleteFlag=True).order_by('login')
+        if dbo:
+            result = dbs
+        else:
+            for db in dbs:
+                result.append(Login(db))
         return result
     
     @staticmethod
@@ -12900,14 +12914,20 @@ class ObjectFactory(VSBase):
             result = LoginStatus(dbo)
         return result
 
-    def getNewLogin(self,login,uid,org):
+    def getNewLogin(self,login,name,uid,secret, org, dbo=False):
         orgid = self.getOrgid(org)
-        dbo = DbLogin.objects.create(
+        sec = Encrypter().encrypt(secret)
+        db = DbLogin.objects.create(
                                 login=login,
+                                loginName=name,
                                 loginCreateUser=uid,
                                 loginUpdateUser=uid,
+                                secret=sec,
                                 organization_id=orgid)
-        return Login(dbo)
+        result = db
+        if not dbo:
+            result = Login(db)
+        return result
 
     def getDeletedLogin(self, oid):
         result = None

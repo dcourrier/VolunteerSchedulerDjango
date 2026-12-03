@@ -13,7 +13,7 @@ from vscode.comparator.comp import *
 from vscode.utils.exceptions import PersistenceException
 from vscode.utils.utils import Utils,ValuesHolder,Encrypter
 from vscode.val.vals import *
-from BTrees import name
+from Acquisition.tests import TRUE
 
 
 class VSBaseBean(VSBase):
@@ -265,6 +265,7 @@ class Menu():
     LOCATIONS = "vs/locations.html"
     LOCATIONS_BEAN = "vs/locations"
     LOGIN = 'vs/login.html'
+    LOGINS_BEAN = 'vs/logins'
     PASSWORD_CHANGE = "/passwordChange.html"
     ORGANIZATIONS = "vs/organizations.html"
     ORGANIZATIONS_BEAN = "/vs/organizations"
@@ -2210,7 +2211,122 @@ class LoginBean(DefaultBean):
         except Exception as e:
             self.handleException(e)
         return result
+
+        
+class LoginsBean(DefaultBean):
     
+    def __init__(self,request):
+        super().__init__(request)
+        
+    def setup(self):
+        org = self.sessionData.getOrganization()
+        result = {
+            'err': False,
+            'table' : self.getTable(),
+            'loginMaxLength': Login.LOGIN_MAX_SIZE,
+            'nameMaxLength': Login.LOGIN_NAME_MAX_SIZE,
+            'secretMaxLength': Login.SECRET_MAX_SIZE,
+            'options': self.getSecurityGroupOptions(org)
+            }
+        return result
+    
+    def getSecurityGroupOptions(self, org):
+        sgs = self.of.getSecurityGroups(org, dbo=True)
+        result = ''
+        first = True
+        for sg in sgs:
+            if not first:
+                result += '\n'
+            first = False
+            result += '<option value="'
+            result += str(sg.securityGroupID)
+            result += '"'
+            if sg.securityGroupName.lower() == 'volunteers':
+                result += ' selected '
+            result += '>'
+            result += str(sg.securityGroupName)
+            result += '</option>'
+        return result
+        
+    def submit(self):
+        #for key, value in self.sessionData.request.POST.items():
+        #    print(f"{key}: {value}")
+        name = self.sessionData.request.POST.get('name', '')
+        login = self.sessionData.request.POST.get('login','')
+        secret = self.sessionData.request.POST.get('secret', '')
+        securityGroups = self.sessionData.request.POST.getlist('sgs')
+        #print(securityGroups)
+        if not self.sessionData.context:
+            self.sessionData.context = {}
+        clog = self.sessionData.getCurrentLogin()
+        if isinstance(clog, DbLogin):
+            lid = clog.loginID
+        else:
+            lid = clog.getLoginID()
+        org = self.sessionData.organization
+        result = {}
+        error = False
+        errorMessage = ""
+        if Utils.isBlank(login):
+            error = True
+            errorMessage += "login not specified "
+        if Utils.isBlank(name):
+            error = True
+            errorMessage += "name not specified "
+        if Utils.isBlank(secret):
+            error = True
+            errorMessage += "secret not specified"
+        #print(errorMessage)
+        if not error:
+            try:
+                log = self.of.getLogin(login=login,org=org)
+                if log:
+                    result = ""
+                    error = True
+                    errorMessage = "There is already a login named \"" + name + "\" in the database."
+                else:
+                    with transaction.atomic():
+                        #print('beginning txn')
+                        li = self.of.getNewLogin(login, name, lid, secret, org)
+                        saveNeeded = False
+                        for sgid in securityGroups:
+                            sg = self.of.getSecurityGroup(oid=sgid)
+                            li.addSecurityGroup(sg)
+                            saveNeeded = True
+                        if saveNeeded:
+                            li.save()
+            except InvalidAttributeValueException as e:
+                msgs = e.getAllMsgs()
+                errorMessage = ""
+                for m in msgs:
+                    errorMessage += m.getText()
+                    errorMessage += "\n"
+                error = True
+            except Exception as e:
+                error = True
+                super().handleException(e)
+        if error:
+            result = self.setup()
+            result['err'] = True
+            result['errMsg'] = errorMessage
+            result['target']= Menu.LOGINS_BEAN
+        else:
+            result = self.setup()
+            result['err'] = False
+            result['errMsg'] = errorMessage
+            result['target']= Menu.LOGINS_BEAN
+            self.sessionData.context = result
+                
+    def getTable(self):
+        org = self.sessionData.organization
+        logins = self.of.getLogins(org=org,dbo=True)
+        return self.multiColumnTableRows("Logins",
+                size=5,
+                items=logins,
+                style='class=listTable',
+                dest="/vs/loginEdit")
+    
+       
     
 class OrganizationEditBean(DefaultBean):
     

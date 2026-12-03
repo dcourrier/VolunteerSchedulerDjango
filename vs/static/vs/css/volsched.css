@@ -457,6 +457,7 @@ td.center {
 
 td.centered inherit center {
     text-align: center;
+    vertical-align: top;
 }
 
 td.header {

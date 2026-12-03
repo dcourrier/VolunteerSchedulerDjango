@@ -1,108 +1,87 @@
-{% csrf_token %}
-<?xml version='1.0' encoding='UTF-8' ?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml"
-      
-      xmlns:f="http://xmlns.jcp.org/jsf/core"
-      
-      
-      
-      >
+{% load VSAuthorizer %}
+{% load static %}
+{% cotton basicLayout title='Logins' help='/vs/help?loginList'%}
+<c-slot name='extraHead'>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+</c-slot>
+<script type="text/javascript">
+	function loaded() {
+		    const element = document.getElementById('securityGroups');
+		    const choices = new Choices(element, {
+		      removeItemButton: true, // Adds an 'x' button to remove selected tags
+		      placeholder: true,
+		      placeholderValue: 'Choose security groups...',
+		    });
+}
+</script>
+{% VSAuthorizer _type=ADD_LOGIN %}
+	<form action='/vs/addLogin' method='post'>
+	{% csrf_token %}
+	    <table align="center" cellpadding="5">
+	        <th><h4>Add Login</h4></th>
+	        <tr>
+	            <td>
+	                <label for="login">Login:</label>&nbsp;
+	                <input type='text' 
+	                			id="login" 
+	                            name="login" 
+	                            size="30"
+	                            maxlength="{{loginMaxLength}}"/>
+	            </td>
+	        </tr>
+	        <tr>
+	            <td>
+	                <label for="name">Name:</label>&nbsp;
+	                <input type='text' 
+	                			 id="name"
+	                			 name='name' 
+	                             size="30"
+	                             maxlength="{{nameMaxLength}}" />
+	            </td>
+	        </tr>
+	        <tr>
+	            <td>
+	                <label for="secret">Secret: </label>&nbsp;
+	                <input type='text' 
+	                			 id="secret"
+	                			 name='secret' 
+	                             size="20"
+	                             maxlength="{{secretMaxLength}}"/>
+	            </td>
+	        </tr>
+	        <tr>
+	            <td>
+	                <label for="securityGroups">Security Groups:</label>&nbsp; 
+					<select 
+						id="securityGroups" 
+						name="sgs" 
+						multiple 
+						placeholder="Select security groups ..." 
+						autocomplete="off">
+						{{ options|safe }}
+					</select>
+ 	            </td>
+	        </tr>
+	        <tr>
+	            <td>
+                    <button
+                    	type='submit' 
+                        class="reset-style">Save</button>&nbsp
+                    <button 
+                    type="button" 
+                    onclick="window.location.href='/vs/home/'">
+                    	Cancel
+                    </button>
+	            </td></tr>
+	    </table>
+	</form>
+{% VSAuthorizer_end %}
+{% VSAuthorizer _type=UPDATE_LOGIN %}
+                    {{table|safe}}
+{% VSAuthorizer_end %}
+<c-slot name='endOfBody'>
+  </script>
+<script src="D:\eclipseWorkspace\VolunteerScheduler\node_modules\choices.js\public\assets\scripts\choices.min.js"></script>
+</c-slot>
 
-    <body>
-        <ui:composition template="./../template/default.xhtml">
-            <ui:define name="content">
-                <script>
-                    function loaded() {
-                        setHeader("Logins")
-                    }
-                </script>
-                <h:outputText value="#{loginDetailsBean.reset()}"/>
-                {% if test="#{Authorizerauthorize(AuthorizerRESOURCE_ADD_LOGIN)}">
-                    <h:form>
-                        <table align="center" cellpadding="5">
-                            <th><h4>Add Login</h4></th>
-                            <tr>
-                                <td>
-                                    <label for="login" 
-                                                   value="Login"/>&nbsp
-                                    <input type='text' id="login" 
-                                                 size="30"
-                                                 maxlength="#{loginsBean.loginLength()}"
-                                                 value="#{loginsBean.login}" 
-                                                 required="false"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <label for="name" 
-                                                   value="Name"/>&nbsp
-                                    <input type='text' id="name" 
-                                                 size="30"
-                                                 maxlength="#{loginsBean.loginNameLength()}"
-                                                 value="#{loginsBean.loginName}" 
-                                                 required="false"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <label for="secret" 
-                                                   value="Secret"/>&nbsp
-                                    <input type='text' id="secret" 
-                                                 size="20"
-                                                 maxlength="#{loginsBean.secretLength()}"
-                                                 value="#{loginsBean.secret}" 
-                                                 required="false"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <label for="securityGroups" 
-                                                   value="Security Group"/>&nbsp 
-                                    <p:selectCheckboxMenu id="securityGroups"
-                                                          dynamic="true"
-                                                          filter="true" 
-                                                          filterMatchMode="startsWith"
-                                                          label="Security Groups" 
-                                                          updateLabel="true" 
-                                                          style="width: 15rem" 
-                                                          panelStyle="width: 15rem" 
-                                                          scrollHeight="250"
-                                                          value="#{loginsBean.securityGroupIDs}">
-                                            <f:selectItem
-                                                noSelectionOption="true"/>                                   
-                                            <f:selectItems 
-                                                value="#{loginsBean.getSecurityGroups()}" 
-                                                var="s"
-                                                itemLabel="#{s.displayString}" 
-                                                itemValue="#{s.securityGroupID}" />
-                                    </p:selectCheckboxMenu>                       
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <p:commandButton 
-                                        class="reset-style"
-                                        value="Save"
-                                        action="#{loginsBean.addLogin()}"/>&nbsp
-                                    <p:commandButton 
-                                        class="reset-style"
-                                        value="Cancel"
-                                        action="#{loginsBean.cancel()}"/>
-                                </td></tr>
-                            <vscomp:updateError 
-                                bean="#{loginsBean}"
-                                colspan="2"/>
-                        </table>
-                    </h:form>
-                {% endif %}
-                {% if test="#{Authorizerauthorize(AuthorizerRESOURCE_UPDATE_LOGIN)}">
-                    <h:outputText
-                        escape="false"
-                        value="#{loginsBean.table}"/>
-                {% endif %}
-            </ui:define>
-        </ui:composition>
-
-    </body>
-</html>
+{% endcotton %}

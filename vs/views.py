@@ -68,6 +68,37 @@ class AddLocationView(View):
             # print('AddLocationView except'  + str(context))
             return render(request, 'vs/locations.html', context)
   
+                     
+class AddLoginView(View):
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('AddLocationView post')
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = LoginsBean(request)
+        try: 
+            with transaction.atomic():
+                context = bean.submit()
+            if context.get('err'):
+                emsg = context.get('errMsg')           
+                context = bean.setup()
+                context['err'] = True
+                context['errMsg'] = emsg
+                result = render(request, 'vs/loginList.html', context)
+                # print('AddLocationView no except'  + str(result))
+                return result
+            return redirect('/vs/logins')
+        except Exception as err: 
+            context = bean.setup()
+            context['err'] = True
+            context['errMsg'] = str(err)
+            # print('AddLocationView except'  + str(context))
+            return render(request, 'vs/loginList.html', context)
+  
                     
 class AddProjectView(View):
 
@@ -604,7 +635,21 @@ class LoginView(View):
     
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
-          
+    
+                
+class LoginsView(View):
+
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
+    
+    def get(self, request, *args, **kwargs):
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = LoginsBean(request)
+        context = bean.setup()
+        return render(request, "vs/loginList.html", context)
+       
           
 class OrganizationEditView(View):
     

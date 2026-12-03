@@ -171,6 +171,9 @@ class DbLogin(models.Model):
         ]
         
     def __str__(self):
+        return str(self.login)
+    
+    def __str2__(self):
         return ("Login{" +" loginID=" + str(self.loginID) 
             +", login=" + str(self.login)
             +", loginName=" + str(self.loginName)
