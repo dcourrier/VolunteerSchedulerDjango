@@ -626,7 +626,7 @@ class LoginView(View):
             msg = 'A system error occurred. Contact the administrator at ext 9900'
             messages.error(request, msg)
             logger.opt(exception=True).error(msg)
-            return redirect("vs/login.html")
+            return redirect("/vs/login.html")
         else:
             logger.opt(exception=True).error('login failed')
             msg = 'No such login is defined'

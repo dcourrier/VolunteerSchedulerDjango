@@ -700,7 +700,7 @@ class SessionData(VSBaseBean):
         self.currentLogin = li
         mn = 10000
         for sg in li.getSecurityGroups():
-            level = sg.getLevel()
+            level = sg.level
             if level < mn:
                 mn = level
         self.loginLevel = mn
@@ -1996,7 +1996,7 @@ class LoginEditBean(DefaultBean):
         result['statuses'] = self.getStatusOptions(li)
         result['securityGroups'] = self.getSecurityGroups(li, org)
         result['cancelReturn'] = '/vs/logins'               
-        result['err'] = True
+        result['err'] = False
         return result 
     
     def getPassword(self, li):
@@ -2409,14 +2409,19 @@ class LoginsBean(DefaultBean):
         
     def setup(self):
         org = self.sessionData.getOrganization()
+        orgid = self.of.getOrgid(org)
         result = {
             'err': False,
             'table' : self.getTable(),
             'loginMaxLength': Login.LOGIN_MAX_SIZE,
             'nameMaxLength': Login.LOGIN_NAME_MAX_SIZE,
             'secretMaxLength': Login.SECRET_MAX_SIZE,
-            'options': self.getSecurityGroupOptions(org)
+            'securityGroups': self.getSecurityGroupOptions(org)
             }
+        result['edit'] = False
+        result['addOrUpdate'] = 'Add'
+        result['orgID'] = orgid
+        result['cancelReturn'] = '/vs/utilities'  
         return result
     
     def getSecurityGroupOptions(self, org):
@@ -2443,8 +2448,8 @@ class LoginsBean(DefaultBean):
         name = self.sessionData.request.POST.get('name', '')
         login = self.sessionData.request.POST.get('login','')
         secret = self.sessionData.request.POST.get('secret', '')
-        securityGroups = self.sessionData.request.POST.getlist('sgs')
-        #print(securityGroups)
+        securityGroups = self.sessionData.request.POST.getlist('sgs[]')
+        print(securityGroups)
         if not self.sessionData.context:
             self.sessionData.context = {}
         clog = self.sessionData.getCurrentLogin()
@@ -2479,14 +2484,10 @@ class LoginsBean(DefaultBean):
                 else:
                     with transaction.atomic():
                         #print('beginning txn')
-                        li = self.of.getNewLogin(login, name, lid, 'Password1', secret, org)
-                        saveNeeded = False
+                        li = self.of.getNewLogin(login, name, lid, 'Password1', secret, org, dbo=True)
                         for sgid in securityGroups:
-                            sg = self.of.getSecurityGroup(oid=sgid)
-                            li.addSecurityGroup(sg)
-                            saveNeeded = True
-                        if saveNeeded:
-                            li.save()
+                            sg = self.of.getSecurityGroup(oid=sgid, dbo=True)
+                            li.securityGroups.add(sg)
             except InvalidAttributeValueException as e:
                 msgs = e.getAllMsgs()
                 errorMessage = ""

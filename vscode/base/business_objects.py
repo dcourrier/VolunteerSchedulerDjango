@@ -1277,7 +1277,7 @@ class AuthorizationManager(VSBase):
             securityGroups = login.getSecurityGroups()
             if securityGroups and len(securityGroups) == 1:
                 sg = securityGroups[0]
-                if Constants.SECURITY_GROUP_VOLUNTEER.casefold() == sg.getSecurityGroupName().casefold():
+                if Constants.SECURITY_GROUP_VOLUNTEER.casefold() == sg.securityGroupName.casefold():
                     result = True
         return result
 
