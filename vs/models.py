@@ -70,7 +70,7 @@ class DbPrivilege(models.Model):
     deleteFlag = models.BooleanField(default=False)
 
     def __str__(self):
-        return str(self.privilegeID) + ' ' + self.privilegeName 
+        return self.privilegeName 
 
 
 class DbOrganization(models.Model):

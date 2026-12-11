@@ -1,0 +1,17 @@
+{% load VSAuthorizer %}
+{% cotton basicLayout title=Privileges help='/vs/help?privileges'%}
+<script type="text/javascript">
+	function loaded() {}
+</script>
+{% VSAuthorizer _type=VIEW_PRIVILEGES %}
+{{table|safe}}
+<br/>
+<div class='listItem'>
+                    <button 
+                    type="button" 
+                    onclick="window.location.href='/vs/utilities'">
+                    	Cancel
+                    </button>
+</div>
+{% VSAuthorizer_end %}
+{% endcotton %}

@@ -788,6 +788,21 @@ class OrganizationUpdateView(View):
             # print('OrganizationUpdateView handling err')
             return render(request, "vs/organizationEdit.html", context)
 
+                
+class PrivilegesView(View):
+
+    def get(self, request, *args, **kwargs):
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = PrivilegesBean(request)
+        context = bean.setup()
+        return render(request, "vs/privileges.html", context)
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
+ 
+   
             
 class ProjectEditView(View):
 

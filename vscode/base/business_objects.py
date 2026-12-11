@@ -2186,7 +2186,7 @@ class Privilege(BusinessObject):
         
         return result
 
-    def __sstr__(self):
+    def __str__(self):
         return self.getDisplayString()
     
     def getDisplayString(self):
@@ -11140,12 +11140,14 @@ class ObjectFactory(VSBase):
             pass
         return result
     
-    def getPrivileges(self):
+    def getPrivileges(self,dbo=False):
         result = []
-        for dbo in DbPrivilege.objects.exclude(deleteFlag=True):
-            result.append(Privilege(dbo))
-        if len(result) > 1:
-            Collections.sort(result)
+        dbs = DbPrivilege.objects.exclude(deleteFlag=True).order_by('privilegeName')
+        if dbo:
+            result = dbs
+        else:
+            for db in dbs:
+                result.append(Privilege(db))
         return result
     
     def getCurrentUsersPrivileges(self, login):

@@ -2707,8 +2707,27 @@ class OrganizationUpdateBean(DefaultBean):
                 self.sessionData.init1()
         else:
             raise MissingParameterException('oid not provided')
+        
+class PrivilegesBean(DefaultBean):
+
+    def __init__(self, request):
+        super().__init__(request)
     
+    def setup(self):
+        result = {}
+        #org = self.sessionData.getOrganization()
+        result["table"] = self.getTable()
+        return result
     
+    def getTable(self):
+        privs = self.of.getPrivileges(dbo=True)
+        #print('PrivilegesBean getTable ' + str(privs))
+        return super().multiColumnTableRows2("Privileges",
+                5,
+                400,
+                privs,
+                style='class="autoscroll400" ')
+        
 class ProjectEditBean(DefaultBean):
     
     def __init__(self,request):
