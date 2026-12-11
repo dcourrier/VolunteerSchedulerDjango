@@ -1,0 +1,107 @@
+<form action='{{action}}' method='post'>
+	{% csrf_token %}
+	{% if edit %}
+	<input type='hidden' name='loginID' value='{{ oid }}'>
+    {% endif %}
+	    <table align="center" cellpadding="5">
+	        <th><h4>{{addOrUpdate}} Login</h4></th>
+	        <tr>
+	            <td>
+	                <label for="login">Login:</label>&nbsp;
+	                <input type='text' 
+	                			id="login" 
+	                            name="login" 
+	                            size="30"
+	                            {% if login %}
+	                            	value='{{ login }}'
+	                            {% endif %}
+	                            maxlength="255"/>
+	            </td>
+	        </tr>
+	        <tr>
+	            <td>
+	                <label for="name">Name:</label>&nbsp;
+	                <input type='text' 
+	                			 id="name"
+	                			 name='name' 
+	                             size="30"
+	                            {% if name %}
+	                            	value='{{ name }}'
+	                            {% endif %}
+	                             maxlength="255" />
+	            </td>
+	        </tr>
+	        {% if edit %}
+             <tr>
+                 <td>
+                     <label for="password">Password:</label>&nbsp;
+                     <input type='text' 
+                     				  id="password"
+                     				  name='password' 
+	                                  size="20"
+	                                  maxlength="40"
+	                                  value="{{ password }}" 
+	                                  required="false"/>
+                 </td>
+             </tr>
+	        {% endif %}
+	        <tr>
+	            <td>
+	                <label for="secret">Secret:</label>&nbsp;
+	                <input type='text' 
+	                			 id="secret"
+	                			 name='secret' 
+	                            {% if secret %}
+	                            	value='{{ secret }}'
+	                            {% endif %}
+	                             maxlength="40"/>
+	            </td>
+	        </tr>
+	        {% if edit %}
+             <tr>
+                 <td>
+                     <label for="status">Status:</label> 
+                     <select 
+                         id="status"
+                         name='status'>
+                         {{ statuses|safe }}
+                     </select>                                
+                 </td>
+             </tr>
+	        {% endif %}
+	        <tr>
+	            <td>
+	                <label for="securityGroups">Security Groups:</label>&nbsp; 
+					<select 
+						id="securityGroups" 
+						name="sgs[]" 
+						multiple 
+						placeholder="Select security groups ..." 
+						autocomplete="off">
+						{{ securityGroups|safe }}
+					</select>
+ 	            </td>
+	        </tr>
+	        <tr>
+	            <td>
+                    <button
+                    	type='submit'
+                    	name='action' 
+                    	value='Save'
+                        class="reset-style" 
+                        onclick='return validateLoginFields();'>Save</button>&nbsp;
+	        {% if edit %}
+                      <button
+                      	type='submit'
+                      	name='action' 
+                      	value='Delete'
+                        class="reset-style">Delete</button>
+	        {% endif %}
+                    <button 
+                    type="button" 
+                    onclick="window.location.href='{{cancelReturn}}'">
+                    	Cancel
+                    </button>
+	            </td></tr>
+	    </table>
+	</form>

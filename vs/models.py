@@ -121,12 +121,12 @@ class DbSecurityGroup(models.Model):
                                      on_delete=models.CASCADE,
                                      related_name='securityGroups')
 
-    class Meta:
+    '''class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['securityGroupName', 'organization'], 
+            models.UniqueConstraint(fields=['securityGroupName', 'organization_id'], 
                                     name='unique_login_securityGroup')
         ]
-
+    '''
     def __str__(self):
         return str(self.securityGroupID) + ' ' + self.securityGroupName + ' ' + self.securityGroupDescription  
      

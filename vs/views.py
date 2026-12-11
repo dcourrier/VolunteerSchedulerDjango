@@ -604,10 +604,10 @@ class LocationUpdateView(View):
 class LoginView(View):
 
     def post(self, request, *args, **kwargs):
-        loginName = request.POST.get('login')
+        login = request.POST.get('login')
         pwd = request.POST.get('password')
         try:
-            LoginBean(request).attempt(loginName, pwd)
+            LoginBean(request).attempt(login, pwd)
             # print(target)
             return redirect('/vs/home')
         except InvalidPasswordException:
@@ -649,8 +649,52 @@ class LoginsView(View):
         bean = LoginsBean(request)
         context = bean.setup()
         return render(request, "vs/loginList.html", context)
-       
-          
+        
+                
+class LoginEditView(View):
+    
+    def post(self, request, *args, **kwargs):
+        return  self.get(request, *args, **kwargs)
+    
+    def get(self, request, *args, **kwargs):
+        try:
+            hBean = HomeBean(request)
+            if hBean.isVolunteerUser():
+                return render(request, 'vs/volunteerHome')
+        except NeedOrganizationException:
+            bean = OrganizationSelectionBean(request)
+            context = bean.setup()
+            return render(request, "vs/organizationSelect.html", context)
+        bean = LoginEditBean(request)
+        context = bean.setup()                  
+        return  render(request, "vs/loginEdit.html", context)
+             
+class LoginUpdateView(View):
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('LocationUpdateView')
+        oid = request.POST.get('oid')
+        SessionData().oid = oid
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = LoginEditBean(request)
+        try: 
+            with transaction.atomic():
+                bean.submit()
+            return redirect('/vs/logins')
+        except Exception as err:
+            traceback.print_exc()   
+            context = []
+            context['oid'] = oid                  
+            context['err'] = True 
+            context['errMsg'] = 'Exceptiion: ' + str(err)
+            print('LoginUpdateView handling err')
+            return render(request, "vs/loginEdit.html", context)
+                  
 class OrganizationEditView(View):
     
     def post(self, request, *args, **kwargs):

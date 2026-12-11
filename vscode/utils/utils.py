@@ -16,7 +16,7 @@ from vs.models import DbScheduleEvent
                            
 class Constants(ABC):
 
-    DEFAULT_ORGANIZATION = "$$default$$"
+    DEFAULT_ORGANIZATION = "System"
     DEFAULT_PASSWORD = "Password1"
     DEFAULT_PROP_FILE_SYSTEM_PROP = "com.courrier.propFile"
     DEFAULT_PROP_FILE = "volunteerscheduker.properties"
@@ -289,7 +289,7 @@ class Constants(ABC):
     
     SERVER_ADDRESS = "server.address"
     
-    SYSTEM_DEFAULT_ORGANIZATION_NAME = "$$default$$"
+    SYSTEM_DEFAULT_ORGANIZATION_NAME = "System"
     SYSTEM_ORGANIZATION_NAME = "Volunteer Scheduler"
     VOLUNTEER_SECURITY_GROUP_ID = 4
       
@@ -539,8 +539,24 @@ class VolunteerSchedulerSystemOption(SystemOption):
 
 class Utils():
     systemAdminID = None
-    
+        
+# Source - https://stackoverflow.com/a/30019630
+# Posted by Six, modified by community. See post 'Timeline' for change history
+# Retrieved 2026-12-05, License - CC BY-SA 3.0
     @staticmethod
+    def name_of_object(arg, default=None):
+        if default:
+            return default
+        # check __name__ attribute (functions)
+        try:
+            return arg.__name__
+        except AttributeError:
+            pass
+    
+        for name, value in globals().items():
+            if value is arg and not name.startswith('_'):
+                return name
+     
     def getMethods(obj=None, cls=None):
         methods = []
         if cls:

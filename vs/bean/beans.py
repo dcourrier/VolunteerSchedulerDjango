@@ -13,7 +13,6 @@ from vscode.comparator.comp import *
 from vscode.utils.exceptions import PersistenceException
 from vscode.utils.utils import Utils,ValuesHolder,Encrypter
 from vscode.val.vals import *
-from Acquisition.tests import TRUE
 
 
 class VSBaseBean(VSBase):
@@ -1967,6 +1966,196 @@ class LocationsBean(DefaultBean):
                 style='class=listTable',
                 dest="/vs/locationEdit")
     
+    
+class LoginEditBean(DefaultBean):
+    
+    def __init__(self, request):
+        super().__init__(request)
+        
+    def setup(self):
+        result = {}
+        request = self.sessionData.request
+        org = self.sessionData.organization
+        orgid = self.of.getOrgid(org)
+        oid = request.GET.get('id')
+        if not oid:
+            oid = self.sessionData.oid
+        else:
+            self.sessionData.oid = oid 
+        #print('LocationEditBean setup ' + str(oid))
+        li = self.of.getLogin(oid=oid,dbo=True)
+        result['oid'] = oid
+        result['login'] = li.login
+        result['name'] = li.loginName
+        result['secret'] = Encrypter().decrypt(li.secret)
+        result['password'] = li.loginName
+        result['edit'] = True
+        result['addOrUpdate'] = 'Update'
+        result['password'] = self.getPassword(li)
+        result['orgID'] = orgid
+        result['statuses'] = self.getStatusOptions(li)
+        result['securityGroups'] = self.getSecurityGroups(li, org)
+        result['cancelReturn'] = '/vs/logins'               
+        result['err'] = True
+        return result 
+    
+    def getPassword(self, li):
+        result = None
+        pwd = self.of.getCurrentPassword(li,dbo=True)
+        if pwd:
+            result = Encrypter().decrypt(pwd.password)
+        return result
+    
+    def getStatusOptions(self, li):
+        result = ''
+        if isinstance(li,Login):
+            li = li.myDb
+        liStatId = li.loginStatus_id
+        for dbo in self.of.getLoginStatuses(dbo=True):
+            result += '\n<option value="'
+            result += str(dbo.loginStatusID)
+            result += '"'
+            if dbo.loginStatusID == liStatId:
+                result += ' selected'
+            result += '>'
+            result += dbo.loginStatusDescription
+            result += '</option>'
+        return result
+    
+    def getSecurityGroups(self, li, org):
+        if isinstance(li,Login):
+            li = li.myDb
+        sgs = self.of.getSecurityGroups(org=org,dbo=True)
+        lisgs = self.of.getSecurityGroups(li=li,dbo=True)
+        lids = {}
+        for dbo in lisgs:
+            lids[dbo.securityGroupID]='a'
+        result = ''
+        for dbo in sgs:
+            result += '\n<option value="'
+            result += str(dbo.securityGroupID)
+            result += '"'
+            if lids.get(dbo.securityGroupID):
+                result += ' selected'
+            result += '>'
+            result += dbo.securityGroupName
+            result += '</option>'
+        return result
+     
+    def submit(self):
+        request = self.sessionData.request
+        myId = self.sessionData.getCurrentLogin().loginID
+        oid = request.POST.get('loginID')  
+        action = request.POST.get('action') 
+        name = request.POST.get('name')
+        loginParm = request.POST.get('login')
+        password = request.POST.get('password')
+        secret = request.POST.get('secret') 
+        statusId = request.POST.get('status')
+        securityGroupIds = request.POST.getlist('sgs[]') 
+        print('LoginEditBean oid ' + str(oid) + ' action ' + str(action) \
+              + ' name ' + str(name) + ' login ' + str(loginParm) \
+              + ' password ' + str(password) + ' secret ' + str(secret)
+              + ' statusId ' + str(statusId) + ' securityGroupIds ' + str(securityGroupIds))
+        self.checkParameter(oid)
+        self.checkParameter(action)
+        self.checkParameter(name)
+        self.checkParameter(loginParm)
+        self.checkParameter(password)
+        self.checkParameter(secret)
+        self.checkParameter(statusId)
+        li = self.of.getLogin(oid=oid)
+        self.checkParameter(li, 'login object with id = ' + str(oid))
+        if action == 'Delete':
+            with transaction.atomic():
+                li.myDb.loginUpdateUser = myId
+                li.myDb.loginUpdateDate = DT.now()
+                print('LoginEditBean deleting')
+                li.delete()
+                print('LoginEditBean deleted ' + str(li.deleteFlag.value))
+        elif action == 'Save':    
+            needed = False
+            if loginParm != li.getLogin():
+                li.setLogin(loginParm)
+                needed = True
+            if name != li.getLoginName():
+                li.setLoginName(name)
+                needed = True
+            pwd = Encrypter().decrypt(li.getPassword().getPassword())
+            if pwd != password:
+                #print('"' + str(pwd) + '"')
+                #print('"' + str(password) + '"')
+                li.setPassword(password, myId)
+                needed = True
+            if Encrypter().encrypt(secret) != li.getSecret:
+                li.setSecret(secret)
+                needed = True
+            if statusId != str(li.getLoginStatusID()):
+                lis = self.of.getLoginStatus(int(statusId))
+                li.setLoginStatus(lis)
+                needed = True
+            self.checkSecurityGroups(li, securityGroupIds)
+            if needed:
+                with transaction.atomic():
+                    li.setLoginUpdateUser(myId)
+                    li.setLoginUpdateDate(DT.now())
+                    li.save()
+        else:
+            raise InvalidArgumentException('action')
+        
+    def checkSecurityGroups(self, li, ids):
+        removed = []
+        added = []
+        result = False
+        lisgs = self.of.getSecurityGroups(li=li, dbo=True) 
+        #print('ids ' + str(ids))
+        #print('lisgs ' + str(lisgs))
+        if not ids:
+            print('removing all')
+            li.myDb.securityGroups.clear()
+            li.clearSecurityGroups()
+        else:
+            for i in ids:
+                found = False
+                for sg in lisgs:
+                    if sg.securityGroupID == int(i):
+                        found = True
+                        break
+                if found:
+                    print('found ' + str(sg))
+                    continue
+                added.append(i)
+            for sg in lisgs:
+                found = False
+                for i in ids:
+                    if int(i) == sg.securityGroupID:
+                        found = True
+                        break
+                if found:
+                    continue
+                removed.append(sg)
+            for i in added:
+                sg = self.of.getSecurityGroup(oid=int(i),dbo=True)
+                li.securityGroups.append(sg)
+                li.myDb.securityGroups.add(sg)
+                print('added ' + str(sg))
+            for sg in removed:
+                print('removed ' + str(sg))
+                try:
+                    li.securityGroups.remove(sg)
+                except:
+                    pass
+                li.myDb.securityGroups.remove(sg)
+        if added or removed:
+            result = True
+        return result
+        
+    def checkParameter(self, parm, msg=None):
+        if not parm:
+            if msg:
+                raise MissingParameterException(msg)
+            else:
+                raise MissingParameterException(Utils.name_of_object(parm))
    
 class LoginBean(DefaultBean):
     LOGIN_CANCEL = ''
@@ -2112,19 +2301,19 @@ class LoginBean(DefaultBean):
         else:
             return None 
 
-    def attempt(self, loginName, password):
+    def attempt(self, li, password):
         error = False
         result = None
         org = self.sessionData.getOrganization()
         #print(self.sessionData.orgs)
         #print(org)
         if not org:
-            self.tryForMatch(loginName, password)
+            self.tryForMatch(li, password)
             result = Menu.SELECT_ORG
         else:
             login = None
             try:
-                login = self.of.getLogin(login=loginName, org=org)
+                login = self.of.getLogin(login=li, org=org)
                 #print(login.getPassword())
             except NoLoginFoundException:
                     pass
@@ -2133,7 +2322,7 @@ class LoginBean(DefaultBean):
             if not login:
                 result = None
                 error = True
-                self.sessionData.errorMessage = "No such login \"" + loginName + "\""
+                self.sessionData.errorMessage = "No such login \"" + li + "\""
             else:
                 self.sessionData.setCurrentLogin(login)
                 if login.isLocked():
@@ -2280,14 +2469,17 @@ class LoginsBean(DefaultBean):
         if not error:
             try:
                 log = self.of.getLogin(login=login,org=org)
+                if not log:
+                    log = self.of.getDeletedLogin(login=login,org=org)
                 if log:
                     result = ""
                     error = True
+                    print('loginBean submit dup entry')
                     errorMessage = "There is already a login named \"" + name + "\" in the database."
                 else:
                     with transaction.atomic():
                         #print('beginning txn')
-                        li = self.of.getNewLogin(login, name, lid, secret, org)
+                        li = self.of.getNewLogin(login, name, lid, 'Password1', secret, org)
                         saveNeeded = False
                         for sgid in securityGroups:
                             sg = self.of.getSecurityGroup(oid=sgid)
@@ -2304,7 +2496,8 @@ class LoginsBean(DefaultBean):
                 error = True
             except Exception as e:
                 error = True
-                super().handleException(e)
+                errorMessage = str(e)
+                #super().handleException(e)
         if error:
             result = self.setup()
             result['err'] = True
@@ -2316,6 +2509,7 @@ class LoginsBean(DefaultBean):
             result['errMsg'] = errorMessage
             result['target']= Menu.LOGINS_BEAN
             self.sessionData.context = result
+        return result
                 
     def getTable(self):
         org = self.sessionData.organization

@@ -271,7 +271,7 @@ class SecurityGroupComparator(DefaultComparator):
         if super().isNull(o1, o2):
             result = super().compareNull(o1, o2)
         else:
-            result = super().compareIgnoreCase(o1.getSecurityGroupName(), o2.getSecurityGroupName())
+            result = super().compareIgnoreCase(o1.securityGroupName, o2.securityGroupName)
         return result
 
 class SkillComparator(DefaultComparator):

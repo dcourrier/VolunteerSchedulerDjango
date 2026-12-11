@@ -1,0 +1,38 @@
+{% load VSAuthorizer %}
+{% load static %}
+{% cotton basicLayout title='Login Edit' help='/vs/help?logins'%}
+
+<c-slot name='extraHead'>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+</c-slot>
+<script type="text/javascript">
+	function loaded() {
+		    const lsElement = document.getElementById('status');
+		    const lsChoices = new Choices(lsElement, {
+		      removeItemButton: false, // Adds an 'x' button to remove selected tags
+		      closeDropdownOnSelect: true,
+		      placeholder: false
+		    });
+		    const sgElement = document.getElementById('securityGroups');
+		    const sgChoices = new Choices(sgElement, {
+		      removeItemButton: true, // Adds an 'x' button to remove selected tags
+		      closeDropdownOnSelect: true,
+		      placeholder: true,
+		      placeholderValue: 'Choose security groups...',
+		    });
+	}
+
+</script>
+
+{% VSAuthorizer _type=UPDATE_LOGIN %}
+{% if err %}
+<div class='error' align='center'>
+{{errMsg}}
+</div>
+{% endif %}
+<c-loginEditFields action='/vs/loginUpdate/'/> 
+{% VSAuthorizer_end %}
+<c-slot name='endOfBody'>
+<script src="D:\eclipseWorkspace\VolunteerScheduler\node_modules\choices.js\public\assets\scripts\choices.min.js"></script>
+</c-slot>
+{% endcotton %}

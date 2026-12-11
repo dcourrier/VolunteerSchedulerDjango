@@ -18,6 +18,8 @@ from vscode.msgr.msgr import *
 from vscode.utils.exceptions import *
 from vscode.val.vals import *
 from vs.models import *
+from pyx.deco import colorgradient
+
 
 class BusinessObject(BusinessObjectBase):
     _instance = None
@@ -1453,7 +1455,10 @@ class Login(BusinessObject):
             self.myDb = myDb
             self.fromDb()
         else:
-            self.myDb = DbLogin()
+            raise MissingArgumentException('myDb')
+        
+    def clearSecurityGroups(self):
+        self.securityGroups.clear()
             
     def clone(self, li): 
         try:
@@ -1629,7 +1634,7 @@ class Login(BusinessObject):
             self.password = pwd
         return pwd
     
-    def setPassword(self, txt, loginID=1):
+    def setPassword(self, txt, loginID=None):
         self.validatePassword(txt)
         self.save()
         encodedPwd = Encrypter().encrypt(txt)
@@ -1840,7 +1845,10 @@ class Login(BusinessObject):
         return self.deleteFlag.getValue()
     
     def getSecurityGroups(self):
-        return self.securityGroups
+        result = []
+        if self.myDb:
+            result = self.myDb.securityGroups.all()
+        return result
     
     def setSecurityGroups(self, securityGroups):
         if (securityGroups != None):
@@ -1851,15 +1859,16 @@ class Login(BusinessObject):
             secGrp = secGrp.myDb
         elif not isinstance(secGrp, DbSecurityGroup):
             raise InvalidArgumentException(str(type(secGrp)) + 'is not a security group')
-        self.securityGroups.append(secGrp)
+        self.myDb.securityGroups.add(secGrp)
             
     def removeSecurityGroup(self, sg):
         result = False
         if sg != None:
+            if  isinstance(sg, SecurityGroup):
+                sg = sg.myDb
             try:
-                result = self.securityGroups.remove(sg)
+                result = self.myDb.securityGroups.remove(sg)
                 result = True
-                
             except:
                 pass
         return result
@@ -2011,13 +2020,17 @@ class Login(BusinessObject):
                 # else:
                 #    logger.debug('invalID login status')
                     # print(type(self.loginStatus))    
-            if self.securityGroups and self.loginID.value:
+            '''if self.securityGroups and self.loginID.value:
                 self.myDb.securityGroups.clear()
+                print('Login.toDb self.securityGroups ' + str(len(self.securityGroups)))
                 for secGrp in self.securityGroups:
+                    print(secGrp)
                     if isinstance(secGrp,DbSecurityGroup):
                         self.myDb.securityGroups.add(secGrp)
                     else:
                         self.myDb.securityGroups.add(secGrp.myDb)
+                print('Login.toDb myDb.securityGroups ' + str(len(self.myDb.securityGroups.all())))
+                '''
             if self.passwords and self.loginID.value:
                 self.myDb.passwords.clear()
                 for pwd in self.passwords:
@@ -2034,6 +2047,7 @@ class Login(BusinessObject):
         if self.myDb.loginID:
             self.loginID.setValue(self.myDb.loginID)
             self.securityGroups = []
+            #print('Login.fromDb ' + str(self.myDb.securityGroups.all()))
             for sg in self.myDb.securityGroups.all():
                 self.securityGroups.append(SecurityGroup(myDb=sg))
             self.setOrganization(Organization(myDb=self.myDb.organization))
@@ -2497,7 +2511,6 @@ class SecurityGroup(BusinessObject):
 
     def __init__(self, myDb=None,sg=None):
         super().__init__()
-        self.myDb = myDb
         self.securityGroupID = IntegerAttribute("securityGroupID")
         self.securityGroupName = StringAttribute("securityGroupName")
         self.level = IntegerAttribute("level")
@@ -2529,15 +2542,21 @@ class SecurityGroup(BusinessObject):
         self.level.setNullAllowed(False)
         self.level.setHasMinimum(True)
         self.level.setMinimum(1)
+        self.myDb = myDb
         if myDb:
             self.fromDb()
+        else:
+            self.myDb = DbSecurityGroup()
         now = DT.now().date()
         self.setSecurityGroupCreateDate(now)
         self.setSecurityGroupUpdateDate(now)
         if sg:
+            if isinstance(sg, DbSecurityGroup):
+                sg = SecurityGroup(sg)
             self.clone(sg)
         
     def clone(self, sg):
+        
         self.securityGroupName = sg.securityGroupName
         self.level = sg.level
         self.securityGroupDescription = sg.securityGroupDescription
@@ -5302,6 +5321,7 @@ class Task(BusinessObject):
         self.taskStatus = None
         self.project = None
         self.parent = None
+        self.organization = None
         super().__init__()
         self.myDb = myDb
         super().setIdProperties(self.taskID)
@@ -5336,7 +5356,13 @@ class Task(BusinessObject):
         self.taskStatusID.setMinimum(1)
         if myDb:
             self.fromDb()
-        
+            
+    def setOrganization(self, org):
+        self.organization = org
+
+    def getOrganization(self):
+        return self.organization
+            
     def getParent(self):
         return self.parent
     
@@ -5587,6 +5613,9 @@ class Task(BusinessObject):
     
     def setTaskProjectID(self, tid):
         self.taskProjectID.setValue(tid)
+
+    def getProjectID(self):
+        return self.getTaskProjectID()
     
     def getTaskName(self):
         return self.taskName.getValue()
@@ -5717,9 +5746,10 @@ class Task(BusinessObject):
         if self.taskID.value:
             if self.project:
                 self.myDb.project = self.project.myDb
+                self.myDb.project_id = self.getProjectID()
             else:
                 if self.myDb.project:
-                    self.myDb.project.delete()
+                    self.myDb.project.remove()
                     
             if self.parent:
                 self.myDb.parent = self.parent.myDb  
@@ -5753,10 +5783,13 @@ class Task(BusinessObject):
                     self.myDb.volunteers.add(a.myDb)
                     
             if self.taskStatus:
-                self.myDb.taskStatus = self.taskStatus.myDb  
+                self.myDb.taskStatus = self.taskStatus.myDb
+                self.myDb.taskStatus_id = self.taskStatus.getTaskStatusID()  
             else:
                 if self.myDb.taskStatus:
                     self.myDb.taskStatus.clear()
+            if self.organization:
+                self.myDb.organization_id = self.organization.getOrganizationID()
         
     def fromDb(self):
         for name, att in self.myDb.__dict__.items():
@@ -5800,6 +5833,8 @@ class Task(BusinessObject):
                 if self.myDb.volunteers:
                     for dbo in self.myDb.volunteers.all():
                         self.volunteers.append(Volunteer(dbo))
+                if self.myDb.organization:
+                    self.setOrganization(Organization())
 
     def validate(self):
         atts = self.getAttributeList()
@@ -10631,13 +10666,14 @@ class ObjectFactory(VSBase):
         login.save()
     
     def createOrganization(self, name, uid):
-        dbo = DbOrganization() 
-        result = Organization(dbo)
+        deflt = self.getOrganization(name="System")
+        dbsgs = DbSecurityGroup.objects.filter(organization_id=deflt.getOrganizationID())
+        dbo1 = DbOrganization() 
+        result = Organization(dbo1)
         result.setName(name)
         result.setCreateUser(uid)
         result.setUpdateUser(uid)
         result.save()
-        deflt = self.getOrganization(name="System")
         for cs in self.getConfigurationSets(deflt): 
             if deflt.getOrganizationID() == cs.getConfigurationSetOrganizationID(): 
                 csn = self.getNewConfigurationSet(cs.getConfigurationSetName(),uid)
@@ -10645,7 +10681,6 @@ class ObjectFactory(VSBase):
                 csn.setCreateDate(DT.now())
                 csn.setUpdateDate(DT.now())
                 csn.save()
-
                 for cp in self.getConfigurableProperties(): 
                     if cp.getPropertyConfigurationSetID() == cs.getConfigurationSetID(): 
                         dbo = DbConfigurableProperty()
@@ -10658,38 +10693,48 @@ class ObjectFactory(VSBase):
                         cpn.setUpdateDate(DT.now())
                         cpn.save()
                         csn.addProperty(cpn)                  
-                    csn.save()                            
-            
-            for li in self.getLogins(deflt): 
-                dbo = DbLogin()
-                lin = Login(dbo).clone(li)
-                lin.setOrganization(result)
-                lin.setCreateUser(uid)
-                lin.setUpdateUser(uid)
-                lin.setCreateDate(self.now())
-                lin.setUpdateDate(self.now())
-                lin.save()
-            sgs = self.getSecurityGroups(org=deflt)
-            for sg in sgs:
-                if not sg.getSecurityGroupDescription() or not sg.getSecurityGroupName():
-                    #print(sg.securityGroupID)
-                    continue
-                dbo = DbSecurityGroup() 
-                nsg = SecurityGroup(dbo)
-                nsg.setOrganization(result)
-                nsg.setSecurityGroupCreateDate(self.now())
-                nsg.setSecurityGroupCreateUser(uid)
-                nsg.setSecurityGroupUpdateDate(self.now())
-                nsg.setSecurityGroupUpdateUser(uid)
-                if not sg.getSecurityGroupName():
-                    continue
-                nsg.setSecurityGroupName(sg.getSecurityGroupName())
-                if not sg.getSecurityGroupDescription():
-                    continue
-                nsg.setSecurityGroupDescription(sg.getSecurityGroupDescription())
-                nsg.save()
-                nsg = None
-        result.setName(name)    
+                    csn.save()   
+        for li in self.getLogins(org=deflt):
+            #print('of.createOrganization ' + str(li.myDb))  
+            if not li.myDb: # another kluge
+                continue
+            lin = Login(DbLogin())
+            lin.setOrganization(result)
+            lin.setCreateUser(uid)
+            lin.setUpdateUser(uid)
+            lin.setCreateDate(self.now())
+            lin.setUpdateDate(self.now())
+            lin.save()
+            lin.clone(li)
+            lin.save()
+        for sg in dbsgs:
+            if not sg.securityGroupDescription or not sg.securityGroupName:
+                #print(sg.securityGroupID)
+                continue
+            nsg = DbSecurityGroup() 
+            nsg.organization_id = result.getOrganizationID()
+            #print('of.createOrganization ' + str(result.getOrganizationID()))
+            nsg.level = sg.level
+            nsg.securityGroupCreateDate = self.now()
+            nsg.securityGroupCreateUser = uid
+            nsg.securityGroupUpdateDate = self.now()
+            nsg.securityGroupUpdateUser = uid
+            if not sg.securityGroupName:
+                continue
+            nsg.securityGroupName = sg.securityGroupName
+            if not sg.securityGroupDescription:
+                continue
+            nsg.securityGroupDescription = sg.securityGroupDescription
+            #   kluge  ****
+            nsg.organization_id = result.getOrganizationID()
+            if not nsg.securityGroupUpdateUser:
+                nsg.securityGroupUpdateUser = 1
+            #  *** 
+            nsg.save()
+            for dbp in sg.privileges.all():
+                nsg.privileges.add(dbp)   
+            nsg = None
+    #print('of.createOrganization ' + str(result.getName()))
         return result
     
     def createLogin(self, log, name, org, user, household=False, volunteer=False):
@@ -10846,12 +10891,15 @@ class ObjectFactory(VSBase):
                 result.append(Project(obj))
         return result
     
-    def getSecurityGroups(self, org=None, dbo=False):
+    def getSecurityGroups(self, org=None, li=None, dbo=True):
+        if li and isinstance(li, Login):
+            li = li.myDb
         result = []
-        orgid = self.getOrgid(org)
         if org:
             orgid = self.getOrgid(org)
             dbos = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(organization_id=orgid)
+        elif li:
+            dbos = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(logins__loginID=li.loginID)
         else:    
             dbos = DbSecurityGroup.objects.exclude(deleteFlag=True)
         if dbo:
@@ -11104,9 +11152,11 @@ class ObjectFactory(VSBase):
         privs = {}
         dblog = DbLogin.objects.filter(pk=login.getLoginID()).first()
         for sg in dblog.securityGroups.all():
+            #print('getCurrentUsersPrivileges ' + str(sg.privileges.all()))
             for priv in sg.privileges.all():
+                #print('getCurrentUsersPrivileges ' + str(priv))
                 privs[priv.privilegeName] = priv.privilegeName
-        return [*privs.values()]
+        return list(privs.values())
     
     def getDeletedLogins(self):
         result = []
@@ -11231,15 +11281,19 @@ class ObjectFactory(VSBase):
         return result
     
     def getNewPassword(self, pwd, uid, login=None): 
-        dbo = DbPassword(password=pwd,
-                         passwordCreateUser=uid,
-                         passwordUpdateUser=uid)
+        dbo = DbPassword(
+                             password=Encrypter().encrypt(pwd),
+                             passwordCreateUser=uid,
+                             passwordUpdateUser=uid,
+                             passwordCreateDate=DT.now(),
+                             passwordUpdateDate=DT.now()
+                         )
         result = Password(dbo)
         if login:
-            result.login = login
-        result.setPasswordCreateDate(DT.now())   
-        result.setPasswordUpdateDate(DT.now()) 
-        result.save()
+            if isinstance(login,Login):
+                login = login.myDb
+            result.login_id = login.loginID
+            result.save()
         return result
     
     def getPassword(self, oid):
@@ -11266,6 +11320,21 @@ class ObjectFactory(VSBase):
                 result.append(Password(dbo))
         return result
     
+    def getCurrentPassword(self, li, dbo=False):
+        result = None
+        if isinstance(li, DbLogin):
+            lid = li.loginID
+        else:
+            lid = li.getLoginID()
+        db = DbPassword.objects.exclude(deleteFlag=True).filter(login_id=lid)\
+        .order_by('-passwordUpdateDate').first() 
+        if db:
+            if dbo:
+                result = db
+            else:
+                result = Password(db)
+        return result
+    
     def getRecentPasswords(self, li, months):
         result = []
         if li and months and isinstance(li, Login) and isinstance(months, int):
@@ -11290,10 +11359,13 @@ class ObjectFactory(VSBase):
             result.append(RecurrenceType(dbo))
         return result
 
-    def getLoginStatuses(self):
+    def getLoginStatuses(self,dbo=False):
         result = []
-        for dbo in DbLoginStatus.objects.all().order_by('loginStatusType'):
-            result.append(LoginStatus(dbo))
+        for db in DbLoginStatus.objects.all().order_by('loginStatusType'):
+            if dbo:
+                result.append(db)
+            else:
+                result.append(LoginStatus(db))
         return result
 
     def getScheduleStatuses(self):
@@ -11495,18 +11567,20 @@ class ObjectFactory(VSBase):
                     privilegeUpdateUser=uid)
         return Privilege(dbo)
     
-    def getSecurityGroup(self, oid):
+    def getSecurityGroup(self, oid, dbo=True):
         result = None
-        dbo = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(pk=oid).first()
-        if dbo:
-            result = SecurityGroup(dbo)
+        db = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(pk=oid).first()
+        if db:
+            if dbo:
+                result = db
+            else:
+                result = SecurityGroup(db)
         return result   
 
     def addDefaultAuthorizations(self, org, loginId): 
         if not org.getOrganizationID(): 
             org.save()
-        
-        defOrg = self.getOrganization(name=Constants.DEFAULT_ORGANIZATION)
+        defOrg = self.getOrganization(name='System')
         groups = self.getSecurityGroups(defOrg)
         for sg in groups:
             #print(str(sg)) 
@@ -11514,6 +11588,7 @@ class ObjectFactory(VSBase):
             sg2.setOrganization(org)
             sg2.setCreateUser(loginId)
             sg2.setUpdateUser(loginId)
+            sg2.save()
  
 
     def getNewSecurityGroup(self, name, desc, level, uid, org):
@@ -12305,33 +12380,32 @@ class ObjectFactory(VSBase):
             raise MissingArgumentException('you must specify either oID or login, or first,lsst, and org ') 
         return result
     
-    def getLogin(self, first=None, last=None, login=None, org=None, oid=None):
+    def getLogin(self, first=None, last=None, login=None, org=None, oid=None,dbo=False):
         result = None
         if oid:
             try:
-                dbo = DbLogin.objects.exclude(deleteFlag=True).filter(pk=oid).first()
-                if dbo:
-                    result = Login(dbo)
+                db = DbLogin.objects.exclude(deleteFlag=True).filter(pk=oid).first()
             except:
                 pass
         elif login and org:
             orgid = self.getOrgid(org)
-            dbo = DbLogin.objects.exclude(deleteFlag=True)\
+            db = DbLogin.objects.exclude(deleteFlag=True)\
             .filter(organization_id=orgid)\
             .filter(login=login).first()
-            if dbo:
-                result = Login(dbo)
         elif first and last and org:
             try:
                 name = first + " " + last
-                dbo = DbLogin.objects.exclude(deleteFlag=True).filter(organization__organizationID=org.organizationID)\
+                db = DbLogin.objects.exclude(deleteFlag=True).filter(organization__organizationID=org.organizationID)\
                 .filter(loginName=name).first()
-                if dbo:
-                    result = Login(dbo)
             except:
                 pass 
         else:
-            raise InvalidArgumentException('you must specify either oID or first,last and org')
+            raise InvalidArgumentException('you must specify either oid, or login and org, or first,last and org')
+        if db:
+            if dbo:
+                result = db
+            else:
+                result = Login(db)
         return result
     
     def getSkill(self, oid=None, name=None, org=None, dbo=False):
@@ -12914,7 +12988,7 @@ class ObjectFactory(VSBase):
             result = LoginStatus(dbo)
         return result
 
-    def getNewLogin(self,login,name,uid,secret, org, dbo=False):
+    def getNewLogin(self,login,name,uid, pwd,secret, org,dbo=False):
         orgid = self.getOrgid(org)
         sec = Encrypter().encrypt(secret)
         db = DbLogin.objects.create(
@@ -12923,17 +12997,30 @@ class ObjectFactory(VSBase):
                                 loginCreateUser=uid,
                                 loginUpdateUser=uid,
                                 secret=sec,
+                                loginStatus_id=1,
                                 organization_id=orgid)
         result = db
+        passwd = self.getNewPassword(pwd,uid, db)
         if not dbo:
             result = Login(db)
         return result
 
-    def getDeletedLogin(self, oid):
+    def getDeletedLogin(self, oid=None, login=None, org=None, dbo = False):
         result = None
-        dbo = DbLogin.objects.filter(deleteFlag=True).filter(pk=oid).first()
-        if dbo:
-            result = Login(dbo)
+        db = None
+        if oid:
+            db = DbLogin.objects.filter(deleteFlag=True).filter(pk=oid).first()
+        elif login and org:
+            orgid = self.getOrgid(org)
+            db = DbLogin.objects.filter(deleteFlag=True)\
+            .filter(organization_id=orgid)\
+            .filter(login=login).first()
+            
+        if db:
+            if dbo:
+                result = db
+            else:
+                result = Login(db)
         return result
 
     def getNewAvailability(self, uid):
@@ -13471,7 +13558,7 @@ class ObjectFactory(VSBase):
 
 class OrganizationHolder(ABC):
     
-    SYSTEM_DEFAULT_ORGANIZATION_NAME = "$$default$$"
+    SYSTEM_DEFAULT_ORGANIZATION_NAME = "System"
 
     _organization = None
 

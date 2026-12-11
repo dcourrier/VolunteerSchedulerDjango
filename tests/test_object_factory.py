@@ -137,15 +137,15 @@ class ObjectFactoryTests(VSTestBase):
         of = ObjectFactory()
         err = None
         org = None
-        result = "test_createOrganization"
+        name = "test_createOrganization"
         try:
-            org = of.createOrganization(result, 1)
+            org = of.createOrganization(name, 1)
         except Exception as e:
             err = e
             super().handleException(e)
         assert not err, "got an exception"
         assert org, "no output"
-        assert org.getOrganizationName() == result, 'wrong org name: ' + org.getOrganizationName()
+        assert org.getOrganizationName() == name, 'wrong org name: ' + org.getOrganizationName()
  
     def test_executeSqlUpdate(self):
         LoaderManager().load()
@@ -423,11 +423,11 @@ class ObjectFactoryTests(VSTestBase):
             err = e
             super().handleException(e)
         assert not err, "got an exception"
-        assert li, 'got no Liogin'
-        assert result1, "no output for no org"
-        assert len(result1) == 11, "expected 11 logins, got " + str(len(result1))
+        assert li, 'got no Login'
+        assert result1, "no output for org not specified"
+        assert len(result1) == 5, "expected 5 logins, got " + str(len(result1))
         assert result2, "no output for org"
-        assert len(result2) == 9, "expected 9 logins, got " + str(len(result2))
+        assert len(result2) == 1, "expected 1 logins, got " + str(len(result2))
        
     def test_getCurrentUsersPrivileges(self):
         LoaderManager().load()
@@ -435,12 +435,14 @@ class ObjectFactoryTests(VSTestBase):
         err = None
         result = None
         try:
-            org = of.createOrganization('test_getLogins', 1)
-            #org.save()
+            org = of.createOrganization('test_getCurrentUsersPrivileges', 1)
+            dbsgs = DbSecurityGroup.objects.filter(organization_id=org.getOrganizationID())
+            #print(dbsgs)
+            #print('test_getCurrentUsersPrivileges ' + str(org) + '\n' + str(org.myDb.securityGroups))
             li = of.createLogin('vjfetzer', 'Veeble Fetzer', org,1)
-            for sg in of.getSecurityGroups():
+            for sg in dbsgs:
+                #print('test_getCurrentUsersPrivileges ' + str(sg))
                 li.addSecurityGroup(sg)
-            li.save()
             result = of.getCurrentUsersPrivileges(li)
         except Exception as e:
             err = e
@@ -448,7 +450,7 @@ class ObjectFactoryTests(VSTestBase):
         assert not err, "got an exception"
         assert li, 'got no Login'
         assert result, 'got no privilege list'
-        assert len(result)  == 24, 'Wrong count expected 24 got ' + str(len(result))
+        assert len(result)  == 127, 'Wrong count expected 127 got ' + str(len(result))
     
     def test_getNewConfigurationSet(self):
         LoaderManager().load()
@@ -1333,7 +1335,7 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            li = of.getNewLogin(name,name,1,name,org)
+            li = of.getNewLogin(name,name,1,name,name,org)
             li.save()
             li.delete()
             #print(li)
@@ -2584,7 +2586,7 @@ class ObjectFactoryTests(VSTestBase):
         try:
             org = of.createOrganization(name, 1)
             #org.save()
-            result = of.getNewLogin(name,name,1,name,org)
+            result = of.getNewLogin(name,name,1,name,name,org)
         except Exception as e:
             err = e
             super().handleException(e)

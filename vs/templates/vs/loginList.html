@@ -1,6 +1,7 @@
 {% load VSAuthorizer %}
 {% load static %}
-{% cotton basicLayout title='Logins' help='/vs/help?loginList'%}
+{% cotton basicLayout title=Logins help='/vs/help?logins'%}
+
 <c-slot name='extraHead'>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
 </c-slot><script type="text/javascript">
@@ -12,32 +13,6 @@
 		      placeholder: true,
 		      placeholderValue: 'Choose security groups...',
 		    });
-	}
-	
-	function validate() {
-		var err = false;
-		var msg = '';
-		var login = document.getElementById('login').value;
-		if (isEmpty(login)) {
-			err = true;
-			msg += 'login not specified\n';
-		}
-		var name = document.getElementById('name').value;
-		if (isEmpty(name)) {
-			err = true;
-			msg += 'name not specified\n';
-		}
-		var secret = document.getElementById('secret').value;
-		if (isEmpty(secret)) {
-			err = true;
-			msg += 'secret not specified\n';
-		}
-		if(err) {
-			alert(msg);
-			return false;
-		} else {
-			return true;
-		}
 	}
 
 </script>
@@ -95,7 +70,7 @@
                     <button
                     	type='submit' 
                         class="reset-style" 
-                        onclick='return validate();'>Save</button>&nbsp
+                        onclick='return validateLoginFields();'>Save</button>&nbsp
                     <button 
                     type="button" 
                     onclick="window.location.href='/vs/home/'">

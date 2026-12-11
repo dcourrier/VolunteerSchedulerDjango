@@ -327,3 +327,29 @@ function checkForModal(link) {
 			  if (typeof value === 'object') return Object.keys(value).length === 0;
 			  return false;
 		}
+
+		  function validateLoginFields() {
+		  	var err = false;
+		  	var msg = '';
+		  	var login = document.getElementById('login').value;
+		  	if (isEmpty(login)) {
+		  		err = true;
+		  		msg += 'login not specified\n';
+		  	}
+		  	var name = document.getElementById('name').value;
+		  	if (isEmpty(name)) {
+		  		err = true;
+		  		msg += 'name not specified\n';
+		  	}
+		  	var secret = document.getElementById('secret').value;
+		  	if (isEmpty(secret)) {
+		  		err = true;
+		  		msg += 'secret not specified\n';
+		  	}
+		  	if(err) {
+		  		alert(msg);
+		  		return false;
+		  	} else {
+		  		return true;
+		  	}
+		  }

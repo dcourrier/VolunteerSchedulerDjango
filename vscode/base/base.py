@@ -10,7 +10,7 @@ class Constants(ABC):
 
     VOLUNTEER_SECURITY_GROUP_ID = 4
 
-    DEFAULT_ORGANIZATION = "$$default$$"
+    DEFAULT_ORGANIZATION = "System"
     DEFAULT_PASSWORD = "Password1"
     
     DERBY_DB_LOCATION = "db.derby.databaseLocation"
@@ -274,7 +274,7 @@ class Constants(ABC):
     TOGETHER_PREFERRED = "Together preferred"
     TOGETHER_REQUIRED = "Together required"
     
-    SYSTEM_DEFAULT_ORGANIZATION_NAME = "$$default$$"
+    SYSTEM_DEFAULT_ORGANIZATION_NAME = "System"
     SYSTEM_ORGANIZATION_NAME = "Volunteer Scheduler"
     
     
