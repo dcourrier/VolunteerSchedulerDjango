@@ -1,5 +1,6 @@
 from datetime import datetime as DT, date
 from dateutil.relativedelta import relativedelta
+from django.core import serializers
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import connection,transaction
 from django.db.models import Q
@@ -18,7 +19,6 @@ from vscode.msgr.msgr import *
 from vscode.utils.exceptions import *
 from vscode.val.vals import *
 from vs.models import *
-from pyx.deco import colorgradient
 
 
 class BusinessObject(BusinessObjectBase):
@@ -731,25 +731,6 @@ class ConfigurableProperty(BusinessObject):
             self.propertyUpdateUser,
             self.propertyCreateDate,
             self.propertyUpdateDate]
-
- 
-class ConfigurablePropertiesManager(VSBase):
-
-    @staticmethod
-    def getConfigurableProps():
-        if not VSPersistableSystemOption.configurableProps:
-            props = ConfigurablePropertiesManager.getConfigurableProperties()
-            if props:
-                VSPersistableSystemOption.configurableProps = {} 
-                for cp in props:
-                    VSPersistableSystemOption.configurableProps[cp.getPropertyName()] = cp
-
-    @staticmethod
-    def getConfigurableProperties():
-        result = []
-        for dbo in DbConfigurableProperty.objects.all().exclude('deleteFlag=True'):
-            result.append(ConfigurableProperty(dbo))
-        return result
 
               
 class Address(BusinessObject):
@@ -10625,7 +10606,6 @@ class EventRecurrence(BusinessObject):
 class ObjectFactory(VSBase):
 
     _instance = None
-    _configurableProps = None
     _scheduleStatusNotSet = None
     _scheduleStatusAccepted = None
     _scheduleStatusRejected = None
@@ -10640,21 +10620,26 @@ class ObjectFactory(VSBase):
         ObjectFactory._scheduleStatusAccepted = ValueTableManager().getValue(table='ScheduleStatus', key=ScheduleStatus.ACCEPTED)
         ObjectFactory._scheduleStatusRejected = ValueTableManager().getValue(table='ScheduleStatus', key=ScheduleStatus.REJECTED)
         ObjectFactory._scheduleStatusNotSet = ValueTableManager().getValue(table='ScheduleStatus', key=ScheduleStatus.NOT_SET)
-        ObjectFactory._configurableProps = self.getConfigurableProps()
-
-    def getConfigurableProps(self):
-        if not self._configurableProps:
-            self._configurableProps = {}
-            try:
-                lst = DbConfigurableProperty.objects.all()
-                if lst:
-                    for dbo in lst:
-                        cp = ConfigurableProperty(dbo)
-                        self._configurableProps[cp.getPropertyName()] = cp 
-            except Exception as e:
-                super().handleException(e)
-        result = {}
-        result |= self._configurableProps
+        
+    def getConfigurableProperties(self, org, dbo=False):
+        result = []
+        orgid = self.getOrgid(org)
+        try:
+            cs = DbConfigurationSet.objects.exclude(deleteFlag=True)\
+            .filter(organization_id=orgid).first()
+            #print('of getConfigurableProperties ' + serializers.serialize('json', DbConfigurationSet.objects.exclude(deleteFlag=True)))
+            if cs:
+                dbs = DbConfigurableProperty.objects.exclude(deleteFlag=True)\
+                .filter(configurationSet_id=cs.configurationSetID)\
+                .order_by('propertyID')    
+                if dbo:
+                    result = dbs
+                else:
+                    for db in dbs:
+                        cp = ConfigurableProperty(db)
+                        result.append(cp)
+        except Exception as e:
+            super().handleException(e)
         return result
                      
     
@@ -10665,41 +10650,42 @@ class ObjectFactory(VSBase):
         login.setLoginUpdateUser(loginId)
         login.save()
     
-    def createOrganization(self, name, uid):
-        deflt = self.getOrganization(name="System")
-        dbsgs = DbSecurityGroup.objects.filter(organization_id=deflt.getOrganizationID())
+    def createOrganization(self, name, uid, dbo=False):
+        deflt = self.getOrganization(name="Volunteer Scheduler",dbo=True)
+        #print('createOrganization ' + str(deflt))
+        dbsgs = DbSecurityGroup.objects.filter(organization_id=deflt.organizationID)
         dbo1 = DbOrganization() 
-        result = Organization(dbo1)
-        result.setName(name)
-        result.setCreateUser(uid)
-        result.setUpdateUser(uid)
-        result.save()
-        for cs in self.getConfigurationSets(deflt): 
-            if deflt.getOrganizationID() == cs.getConfigurationSetOrganizationID(): 
-                csn = self.getNewConfigurationSet(cs.getConfigurationSetName(),uid)
-                csn.setConfigurationSetOrganizationID(result.getOrganizationID())
-                csn.setCreateDate(DT.now())
-                csn.setUpdateDate(DT.now())
-                csn.save()
-                for cp in self.getConfigurableProperties(): 
-                    if cp.getPropertyConfigurationSetID() == cs.getConfigurationSetID(): 
-                        dbo = DbConfigurableProperty()
-                        cpn = ConfigurableProperty(dbo).clone(cp)
-                        cpn.setPropertyName(cp.getPropertyName())
-                        cpn.setPropertyConfigurationSetID(csn.getConfigurationSetID())
-                        cpn.setCreateUser(uid)
-                        cpn.setUpdateUser(uid)
-                        cpn.setCreateDate(DT.now())
-                        cpn.setUpdateDate(DT.now())
-                        cpn.save()
-                        csn.addProperty(cpn)                  
-                    csn.save()   
+        dbo1.organizationName = name
+        dbo1.organizationCreateUser = uid
+        dbo1.organizationUpdateUser = uid
+        dbo1.save()
+        #print('createOrganization part 1 ' + str(dbo1.organizationID) + ' ' + dbo1.organizationName)
+        cs = DbConfigurationSet.objects.exclude(deleteFlag=True)\
+        .filter(organization_id=deflt.organizationID).order_by('-configurationSetID')\
+        .first() 
+            #print(cs)
+        csn = DbConfigurationSet()
+        csn.organization_id = dbo1.organizationID
+        csn.configurationSetName = cs.configurationSetName
+        csn.configurationSetCreateUser = uid
+        csn.configurationSetUpdateUser = uid
+        csn.save()
+        for cp in cs.properties.all(): 
+            cpn = DbConfigurableProperty()
+            cpn.propertyName = cp.propertyName
+            cpn.propertyType = cp.propertyType
+            cpn.propertyValue = cp.propertyValue
+            cpn.propertyDescription = cp.propertyDescription
+            cpn.propertyCreateUser = uid
+            cpn.propertyUpdateUser = uid
+            cpn.configurationSet_id = csn.configurationSetID
+            cpn.save()
         for li in self.getLogins(org=deflt):
             #print('of.createOrganization ' + str(li.myDb))  
             if not li.myDb: # another kluge
                 continue
             lin = Login(DbLogin())
-            lin.setOrganization(result)
+            lin.setOrganization(dbo1)
             lin.setCreateUser(uid)
             lin.setUpdateUser(uid)
             lin.setCreateDate(self.now())
@@ -10710,9 +10696,9 @@ class ObjectFactory(VSBase):
         for sg in dbsgs:
             if not sg.securityGroupDescription or not sg.securityGroupName:
                 #print(sg.securityGroupID)
-                continue
+                continue #kluge alert
             nsg = DbSecurityGroup() 
-            nsg.organization_id = result.getOrganizationID()
+            nsg.organization_id = dbo1.organizationID
             #print('of.createOrganization ' + str(result.getOrganizationID()))
             nsg.level = sg.level
             nsg.securityGroupCreateDate = self.now()
@@ -10726,7 +10712,7 @@ class ObjectFactory(VSBase):
                 continue
             nsg.securityGroupDescription = sg.securityGroupDescription
             #   kluge  ****
-            nsg.organization_id = result.getOrganizationID()
+            nsg.organization_id = dbo1.organizationID
             if not nsg.securityGroupUpdateUser:
                 nsg.securityGroupUpdateUser = 1
             #  *** 
@@ -10734,7 +10720,12 @@ class ObjectFactory(VSBase):
             for dbp in sg.privileges.all():
                 nsg.privileges.add(dbp)   
             nsg = None
-    #print('of.createOrganization ' + str(result.getName()))
+        db = DbOrganization.objects.filter(pk=dbo1.organizationID ).first()
+        if dbo:
+            result = db
+        else:
+            result = Organization(db)
+        #print('of.createOrganization expected: ' + name + ' got: ' + str(result.getName()))
         return result
     
     def createLogin(self, log, name, org, user, household=False, volunteer=False):
@@ -11012,14 +11003,6 @@ class ObjectFactory(VSBase):
         pdb = p.myDb
         if pdb:
             pdb.delete()
-            
-    def getConfigurableProperties(self):
-        result = []
-        for dbo in DbConfigurableProperty.objects.exclude(deleteFlag=True):
-            result.append(ConfigurableProperty(dbo))
-        if len(result) > 1:
-            Collections.sort(result, ConfigurablePropertyComparator())
-        return result
 
     def getJobsRequiringSkill(self, skill):
         result = []
@@ -12776,22 +12759,25 @@ class ObjectFactory(VSBase):
     def getConfigurationSets(self, org=None):
         result =  []
         if org:
+            orgid = self.getOrgid(org)
             dbos = DbConfigurationSet.objects.exclude(deleteFlag=True)\
-            .filter(organization_id=org.organizationID.value) 
+            .filter(organization_id=orgid).order_by('configurationSetName') 
         else:
-            dbos = DbConfigurationSet.objects.exclude(deleteFlag=True)
+            dbos = DbConfigurationSet.objects.exclude(deleteFlag=True)\
+            .order_by('configurationSetName')
         for dbo in dbos:
             result.append(ConfigurationSet(dbo))
-        if len(result) > 1:
-            Collections.sort(result)
         return result  
 
-    def getConfigurableProperty(self, oid):
+    def getConfigurableProperty(self, oid, dbo=False):
         result = None
         if oid:
-            dbo = DbConfigurableProperty.objects.exclude(deleteFlag=True).filter(pk=oid).first()
+            db = DbConfigurableProperty.objects.exclude(deleteFlag=True).filter(pk=oid).first()
             if dbo:
-                result = ConfigurableProperty(dbo)
+                result = db
+            else:
+                if db:
+                    result = ConfigurableProperty(db)
         return result
 
     def getNewConfigurableProperty(self, name,uid,typ,value=None,desc=None):

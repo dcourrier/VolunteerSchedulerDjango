@@ -1,0 +1,139 @@
+{% load VSAuthorizer %}
+{% cotton basicLayout title=Privileges help='/vs/help?privileges'%}
+<c-slot name='extraHead'>
+<script type="text/javascript">
+	function loaded() {}
+	
+	function validatePropertyFields() {
+		var result = true
+		msg = ''
+		val = document.getElementById('id0').value
+		if(!isNumeric(val) ) {
+			result = false
+			msg += 'Minimum length of a password is not numeric'
+		} else {
+			num = Number(val)
+			if(num >= 0 && num <= 40) {
+			} else {
+				result = false
+				msg += 'Minimum length of a password must be >= 0 and <= 40'
+			} 
+		}
+		
+		val = document.getElementById('id1').value
+		if(!isNumeric(val) ) {
+			result = false
+			msg += '\nNumber of inva1id password tries is not numeric'
+		} else {
+			num = Number(val)
+			if(num >= 0) {
+			} else {
+				result = false
+				msg += '\nNumber of inva1id password tries must be >= 0'
+			} 
+		}
+
+		val = document.getElementById('id2').value
+		if(!isNumeric(val) ) {
+			result = false
+			msg += '\nNumber of days before password automatically expires is not numeric'
+		} else {
+			num = Number(val)
+			if(num >= 0) {
+			} else {
+				result = false
+				msg += '\nNumber of days before password automatically expires must be >= 0'
+			} 
+		}
+
+		val = document.getElementById('id3').value
+		if(!isNumeric(val) ) {
+			result = false
+			msg += '\nNumber of previous passwords to retain is not numeric'
+		} else {
+			num = Number(val)
+			if(num >= 0) {
+			} else {
+				result = false
+				msg += '\nNumber of previous passwords to retain must be >= 0'
+			} 
+		}
+
+		val = document.getElementById('id4').value
+		if(val != 'True' && val != 'False') {
+			result = false
+			msg += '\nActivate email support must be True or False'
+		}
+		
+		val = document.getElementById('id6').value
+		if(!isNumeric(val) ) {
+			result = false
+			msg += '\nEmail host TCP port is not numeric'
+		} else {
+			num = Number(val)
+			if(num >= 0) {
+			} else {
+				result = false
+				msg += '\nEmail host TCP port must be >= 0'
+			} 
+		}
+		
+		if(result == false) {
+			alert(msg)
+		}
+		return result
+	}
+	
+	function isNumeric(val) {
+		var result = false
+		if (!isNaN(val) && !isNaN(parseFloat(val))) {
+			result = true 
+		}
+		return result
+	}
+</script>
+</c-slot>
+{% VSAuthorizer _type=UPDATE_CONFIGURABLE_PROPERTY %}
+	<div class='autoscroll500'>
+	<form action='/vs/configurablePropertiesUpdate' method='post'>
+	{% csrf_token %}
+	    <table class='listTable'>
+	        <th><h4>Configurable Options</h4></th>
+	        {% if err %}
+	        <tr><td class='errorMsg'>{{ errMsg }}</td></tr>
+	        {% endif %}
+	        {% for cp in cps %}
+				    <tr>
+				    <td class='hidden-field'>
+				    	<input type='hidden' name='ids[]' id='oid' value='{{ cp.propertyID }}'/> 
+				    </td>
+	                <td>
+	                	<label for='id{{ forloop.counter0 }}'>Value:</label>&nbsp;
+	                    <input type='text' 
+	                    id="id{{ forloop.counter0 }}"
+	                    name='vals[]'
+	                    value='{{ cp.propertyValue }}' 		 
+	                    size="25"
+	                    maxlength="255"/>&nbsp;
+	                    {{ cp.propertyDescription}}
+	                </td>
+	            </tr>
+        	{% endfor %}
+	        <tr>
+	            <td align='center'>
+                    <button
+                    	type='submit'
+                        class="reset-style" 
+                        onclick='return validatePropertyFields();'>Save</button>&nbsp;
+                    <button 
+                    type="button" 
+                    onclick="window.location.href='/vs/utilities'">
+                    	Cancel
+                    </button>
+	            </td></tr>
+	    </table>
+	</form>
+	</div>
+{% VSAuthorizer_end %}
+
+{% endcotton %}

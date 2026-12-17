@@ -490,6 +490,46 @@ class AssignTeamView(View):
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
  
+                
+class ConfigurablePropertiesView(View):
+
+    def get(self, request, *args, **kwargs):
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = ConfigurablePropertiesBean(request)
+        context = bean.setup()
+        return render(request, "vs/configurableProperties.html", context)
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs) 
+    
+                
+class ConfigurablePropertiesUpdateView(View):
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('ConfigurablePropertiesView')
+        oid = request.POST.get('oid')
+        SessionData().oid = oid
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = ConfigurablePropertiesBean(request)
+        try: 
+            with transaction.atomic():
+                bean.submit(request)
+            return redirect('/vs/configurableProperties')
+        except Exception as err:
+            # traceback.print_exc()   
+            context = bean.setup()
+            context['oid'] = oid                  
+            context['err'] = True 
+            context['errMsg'] = str(err)
+            # print('LocationUpdateView handling err')
+            return render(request, "vs/ConfigurableProperties.html", context)
         
 class DummyView(View):
         

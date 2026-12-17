@@ -942,21 +942,6 @@ class DbEventPreference(models.Model):
     def __str__(self):
         return ""
 
-class DbConfigurableProperty(models.Model):
-    propertyID = models.AutoField(primary_key=True)
-    propertyName = models.CharField(max_length=255)
-    propertyType = models.IntegerField()
-    propertyValue = models.CharField(max_length=255, null=True, blank=True)
-    propertyDescription = models.CharField(max_length=255, null=True, blank=True)
-    propertyCreateUser = models.IntegerField()
-    propertyUpdateUser = models.IntegerField()
-    propertyCreateDate = models.DateField(auto_now_add=True)
-    propertyUpdateDate = models.DateField(auto_now=True)
-    deleteFlag = models.BooleanField(default=False)
-
-    def __str__(self):
-        return self.propertyName or "Unnamed property"
-
 class DbConfigurationSet(models.Model):
     configurationSetID = models.AutoField(primary_key=True)
     configurationSetName = models.CharField(max_length=255, null=True, blank=True)
@@ -965,12 +950,10 @@ class DbConfigurationSet(models.Model):
     configurationSetCreateDate = models.DateField(auto_now_add=True)
     configurationSetUpdateDate = models.DateField(auto_now=True)
     deleteFlag = models.BooleanField(default=False)
-    properties = models.ManyToManyField(DbConfigurableProperty,
-                                        related_name='configurationSets')
     organization = models.ForeignKey(DbOrganization, 
-                                     on_delete=models.CASCADE, 
-                                     null=True, blank=True,
-                                     related_name='configurationSets')
+                                         on_delete=models.CASCADE, 
+                                         null=True, blank=True,
+                                         related_name='configurationSets')
     
     class Meta:
         constraints = [
@@ -1035,6 +1018,26 @@ class DbConfigurationSet(models.Model):
         else:
             result += 'None'
         return result
+    
+class DbConfigurableProperty(models.Model):
+    propertyID = models.AutoField(primary_key=True)
+    propertyName = models.CharField(max_length=255)
+    propertyType = models.IntegerField()
+    propertyValue = models.CharField(max_length=255, null=True, blank=True)
+    propertyDescription = models.CharField(max_length=255, null=True, blank=True)
+    propertyCreateUser = models.IntegerField()
+    propertyUpdateUser = models.IntegerField()
+    propertyCreateDate = models.DateField(auto_now_add=True)
+    propertyUpdateDate = models.DateField(auto_now=True)
+    deleteFlag = models.BooleanField(default=False)
+    configurationSet = models.ForeignKey(DbConfigurationSet,
+                                         on_delete=models.CASCADE, 
+                                         null=True, blank=True,
+                                         related_name='properties')
+
+    def __str__(self):
+        return self.propertyName or "Unnamed property"
+
 
 class DbScheduleStatus(models.Model):
     scheduleStatusID = models.AutoField(primary_key=True)

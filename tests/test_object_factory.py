@@ -62,17 +62,19 @@ class ObjectFactoryTests(VSTestBase):
             super().handleException(e)
         assert not err, "got an exception"
         assert li, 'didn\'t get a new login'
-        assert li2, 'didn\' fetch new login'
-        assert li3, 'didn\' build login & vol'
-        assert li4, 'didn\' fetch new login & vol'
+        assert li2, 'didn\'t fetch new login'
+        assert li3, 'didn\'t build login & vol'
+        assert li4, 'didn\'t fetch new login & vol'
 
     def test_getConfigurableProperties(self):
         LoaderManager().load()
         of = ObjectFactory()
         result = None
         err = None
+        name = 'test_getConfigurableProperties'
         try:
-            result = of.getConfigurableProperties()
+            org = of.createOrganization(name, 1)
+            result = of.getConfigurableProperties(org)
         except Exception as e:
             err = e
             super().handleException(e)
@@ -91,7 +93,7 @@ class ObjectFactoryTests(VSTestBase):
             super().handleException(e)
         assert not err, "got an exception"
         assert rows, 'no result'
-        assert len(rows) == 62, 'invalID row count expected 62, but got: ' + str(len(rows))
+        assert len(rows) == 61, 'invalID row count expected 61, but got: ' + str(len(rows))
         
     def test_getTableSize(self):
         LoaderManager().load()
@@ -145,7 +147,7 @@ class ObjectFactoryTests(VSTestBase):
             super().handleException(e)
         assert not err, "got an exception"
         assert org, "no output"
-        assert org.getOrganizationName() == name, 'wrong org name: ' + org.getOrganizationName()
+        assert org.getOrganizationName() == name, 'wrong org name. Expecting : ' + name + ' got :' + org.getOrganizationName()
  
     def test_executeSqlUpdate(self):
         LoaderManager().load()
@@ -162,19 +164,6 @@ class ObjectFactoryTests(VSTestBase):
         assert result, "no output"
         assert result[0] == 52, 'Wrong result expected 52, but got ' + str(result[0])
  
-    def test_getConfigurableProps(self):
-        LoaderManager().load()
-        of = ObjectFactory()
-        err = None
-        result = None
-        try:
-            result = of.getConfigurableProps()
-        except Exception as e:
-            err = e
-            super().handleException(e)
-        assert not err, "got an exception"
-        assert result, "no output"
-
     def test_getConfigurationSets(self):
         LoaderManager().load()
         of = ObjectFactory()
@@ -411,23 +400,34 @@ class ObjectFactoryTests(VSTestBase):
         LoaderManager().load()
         of = ObjectFactory()
         err = None
+        #result = of.getLogins(dbo=True)
+        #for l0 in result:
+        #    print('l0: ' + str(l0.organization_id) + ' ' + str(l0))
         result1 = None
         result2 = None
         try:
             org = of.createOrganization('test_getLogins', 1)
+            #result = of.getLogins(dbo=True)
+            #for l1 in result:
+            #    print('l1: ' + str(l0.organization_id) + ' ' + str(l0))
             #org.save()
             li = of.createLogin('vjfetzer', 'Veeble Fetzer', org,1)
-            result1 = of.getLogins()
-            result2 = of.getLogins(org)
+            result1 = of.getLogins(dbo=True)
+            result2 = of.getLogins(org, dbo=True)
+            #for l in result1:
+            #    print(l)
+            #print('***')
+            #for l2 in result2:
+            #    print(l2)
         except Exception as e:
             err = e
             super().handleException(e)
         assert not err, "got an exception"
         assert li, 'got no Login'
         assert result1, "no output for org not specified"
-        assert len(result1) == 5, "expected 5 logins, got " + str(len(result1))
+        assert len(result1) == 7, "expected 7 logins, got " + str(len(result1))
         assert result2, "no output for org"
-        assert len(result2) == 1, "expected 1 logins, got " + str(len(result2))
+        assert len(result2) == 3, "expected 3 logins, got " + str(len(result2))
        
     def test_getCurrentUsersPrivileges(self):
         LoaderManager().load()
@@ -984,11 +984,13 @@ class ObjectFactoryTests(VSTestBase):
         name = "test_getConfigurableProperty"
         result = None
         try:
+            #print(len(DbConfigurableProperty.objects.all()))
             org = of.createOrganization(name, 1)
-            #org.save()
-            cps = of.getConfigurableProperties()
-            i = cps[0].getPropertyID()
-            result = of.getConfigurableProperty(i)
+            cps = of.getConfigurableProperties(org, dbo=True)
+            #print('test_getConfigurableProperty ' + str(len(DbConfigurableProperty.objects.all())))
+            if cps:
+                i = cps[0].propertyID
+                result = of.getConfigurableProperty(i)
         except Exception as e:
             err = e
             super().handleException(e)

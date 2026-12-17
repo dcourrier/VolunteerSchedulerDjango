@@ -1519,7 +1519,7 @@ class BreadCrumbManager(SessionDataBean):
                         pass
                 else:
                     BreadCrumbManager.breadcrumbs.append(breadcrumb)
-
+  
 
 class DefaultBean(SessionDataBean):
     
@@ -1631,8 +1631,41 @@ class DefaultBean(SessionDataBean):
     def logout(self):
         self.sessionData.currentLogin = None
         return Login.LOGIN_MAIN
+    
+    
+class ConfigurablePropertiesBean(DefaultBean):
 
-
+    def __init__(self, request):
+        super().__init__(request)
+    
+    def setup(self):
+        result = {}
+        org = self.sessionData.getOrganization()
+        
+        result["cps"] = self.of.getConfigurableProperties(org, dbo=True)
+        result['orgid'] = self.of.getOrgid(org)
+        return result
+    
+    def submit(self, request):
+        #for key, values in request.POST.lists():
+        #   print(key, values)
+        result = '/vs/configurableProperties'
+        ids = request.POST.getlist('ids[]')
+        vals = request.POST.getlist('vals[]')
+        #print(ids)
+        for index, oid in enumerate(ids):
+            cp = self.of.getConfigurableProperty(oid=oid, dbo=True)
+            if cp:
+                val = vals[index]
+                if cp.propertyValue != val:
+                    cp.propertyValue = val
+                    try:
+                        cp.save()
+                    except Exception as e:
+                        super().handleException(e)
+                        raise e  
+        return result
+    
 class HelpBean(DefaultBean):
     HELP_FOOTER_VOLUNTEER_ENTRIES = [
         "<BR/>",

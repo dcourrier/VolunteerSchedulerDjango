@@ -40,7 +40,7 @@ class LoaderManager(object):
         loader.load(adminID)
         loopNum = 0
         for org in orgs:
-            loader = SecurityGroupLoader()
+            loader = SecurityGroupLoader() 
             loader.load(adminID, org, loopNum)
             loopNum += 5
         loader = SecurityGroupPrivilegeLoader()

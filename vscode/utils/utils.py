@@ -496,7 +496,6 @@ class VSSystemOption(VSPersistableSystemOption):
     def resetSingleton():
         PropertiesManager.resetSingleton()
         _instance = None
-    
 
     def __init__(self):
         super().__init__(fileName=VSSystemOption._iniFileName)
