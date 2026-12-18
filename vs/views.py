@@ -235,7 +235,38 @@ class AddResourceView(View):
             context['errMsg'] = str(err)
             # print('AddLocationView except'  + str(context))
             return render(request, 'vs/resources.html', context)
-           
+          
+          
+class AddSecurityGroupView(View):
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('AddSecurrityGroupView post')
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = SecurityGroupsBean(request)
+        try: 
+            with transaction.atomic():
+                context = bean.submit()
+            if context.get('err'):
+                emsg = context.get('errMsg')           
+                context = bean.setup()
+                context['err'] = True
+                context['errMsg'] = emsg
+                result = render(request, 'vs/securityGroups.html', context)
+                # print('AddSecurrityGroupView no except'  + str(result))
+                return result
+            return redirect('/vs/securityGroups')
+        except Exception as err: 
+            context = bean.setup()
+            context['err'] = True
+            context['errMsg'] = str(err)
+            # print('AddskillView except'  + str(context))
+            return render(request, 'vs/securityGroups.html', context)           
+     
            
 class AddSkillView(View):
 
@@ -1085,6 +1116,20 @@ class ResourceUpdateView(View):
             # print('LocationUpdateView handling err')
             return render(request, "vs/resourceEdit.html", context)
        
+                
+class SecurityGroupsView(View):
+
+    def get(self, request, *args, **kwargs):
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = SecurityGroupsBean(request)
+        context = bean.setup()
+        return render(request, "vs/securityGroups.html", context)
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs) 
+    
             
 class SkillEditView(View):
     

@@ -11552,9 +11552,14 @@ class ObjectFactory(VSBase):
                     privilegeUpdateUser=uid)
         return Privilege(dbo)
     
-    def getSecurityGroup(self, oid, dbo=True):
+    def getSecurityGroup(self, oid=None, name=None, org=None, dbo=True):
         result = None
-        db = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(pk=oid).first()
+        if name and org:
+            orgid = self.getOrgid(org)
+            db = DbSecurityGroup.objects.filter(securityGroupName=name)\
+            .filter(organization_id=orgid).first()
+        else:
+            db = DbSecurityGroup.objects.exclude(deleteFlag=True).filter(pk=oid).first()
         if db:
             if dbo:
                 result = db

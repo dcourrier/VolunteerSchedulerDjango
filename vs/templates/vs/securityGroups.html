@@ -1,0 +1,61 @@
+{% load VSAuthorizer %}
+{% cotton basicLayout title='Security Groups' help='/vs/help?securityGroupss'%}
+<script type="text/javascript">
+	function loaded() {}
+</script>
+{% VSAuthorizer _type=ADD_SECURITY_GROUP %}
+    <table cellpadding="5" align="center">
+        <th colspan="2"><h3>Add Security Group</h3></th>
+        <form action='/vs/addSecurityGroup' method='post'>
+        {% csrf_token %}
+        <c-errorMessage :err='err'></c-errorMessage> 
+         <table align="center" cellpadding="5">
+             <th><h4>Add Security Group</h4></th>
+             <tr>
+                 <td>
+                     <label for="name">Name</label>&nbsp; 
+                     <input type='text' 
+                     			id="name" 
+                     			name='name'
+                                size="30"
+                                maxlength="255" />
+                 </td>
+             </tr>
+             <tr>
+                 <td>
+                     <label for="level">Level</label>&nbsp; 
+                     <input type='text' 
+                     				id="level"
+                     				name='level' 
+                                    size="3"
+                                    maxlength="3"/>
+                 </td>
+             </tr>
+             <tr>
+                 <td>
+                     <label for="description">Description</label>&nbsp; 
+                     <input type='text' 
+                     				id="description"
+                     				name='description' 
+                                    size="30"
+                                    maxlength="255"/>
+                 </td>
+             </tr>
+             <tr>
+                 <td>
+                    <button
+                    	type='submit' 
+                        class="reset-style">Save</button>&nbsp;
+                    <button 
+                    type="button" 
+                    onclick="window.location.href='/vs/utilities'">
+                    	Cancel
+                    </button>
+                 </td></tr>
+         </table>
+     </form>
+{% VSAuthorizer_end %}
+{% VSAuthorizer _type=VIEW_SECURITY_GROUPS %}
+{{table|safe}}
+{% VSAuthorizer_end %}
+{% endcotton %}

@@ -127,6 +127,16 @@ class DbSecurityGroup(models.Model):
                                     name='unique_login_securityGroup')
         ]
     '''
+    
+    def getID(self):
+        return self.securityGroupID
+    
+    def getStyle(self):
+        return ''
+    
+    def hasQuantity(self):
+        return False
+    
     def __str__(self):
         return str(self.securityGroupID) + ' ' + self.securityGroupName + ' ' + self.securityGroupDescription  
      

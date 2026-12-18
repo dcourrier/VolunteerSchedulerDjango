@@ -275,6 +275,7 @@ class Menu():
     REPORTS = "vs/reports.html"
     SELECT_ORG = "vs/selectOrg.html"
     SCHEDULES = "vs/schedules.html"
+    SECURITY_GROUPS = "vs/securityGroups.html"
     SKILLS = "vs/skills.html"
     SKILLS_BEAN = "vs/skills"
     UTILITIES = "vs/utilities.html"
@@ -3361,6 +3362,83 @@ class ResourcesBean(DefaultBean):
                 style='class=listTable',
                 dest="/vs/resourceEdit")
        
+    
+class SecurityGroupsBean(DefaultBean):
+    
+    def __init__(self,request):
+        super().__init__(request)
+        
+    def setup(self):
+        result = {
+            'err':False,
+            'table' : self.getTable()
+            }
+        return result
+        
+    def submit(self):
+        name = self.sessionData.request.POST.get('name')
+        level = self.sessionData.request.POST.get('level')
+        description = self.sessionData.request.POST.get('description')
+        if not self.sessionData.context:
+            self.sessionData.context = {}
+        login = self.sessionData.getCurrentLogin()
+        org = self.sessionData.organization
+        result = {}
+        error = False
+        errorMessage = ""
+        if Utils.isBlank(name):
+            error = True
+            errorMessage = "name not specified"
+        if Utils.isBlank(level):
+            error = True
+            errorMessage += " level not specified"
+        if Utils.isBlank(description):
+            error = True
+            errorMessage += " description not specified"
+        if not error:
+            sg = None
+            try:
+                sg = self.of.getSecurityGroup(name=name,org=org)
+                if sg:
+                    result = ""
+                    error = True
+                    errorMessage = "There is already a security group named \"" + name + "\" in the database."
+                else:
+                    with transaction.atomic():
+                        nsg = self.of.getNewSecurityGroup(name, 
+                                                          description, 
+                                                          int(level), 
+                                                          login.loginID, 
+                                                          org)
+                        nsg.save()
+            except Exception as pe:
+                super().handleException(pe)
+                error = True
+                errorMessage = str(pe)
+        if error:
+            result = self.setup()
+            result['err'] = True
+            result['errMsg'] = errorMessage
+            result['target']= Menu.SECURITY_GROUPS
+        else:
+            result = self.setup()
+            result['err'] = False
+            result['errMsg'] = errorMessage
+            result['target']= Menu.SECURITY_GROUPS
+        self.sessionData.context = result
+        self.sessionData.currentLogin = login
+        return result
+    
+    def getTable(self):
+        org = self.sessionData.organization
+        sgs = self.of.getSecurityGroups(org,dbo=True)
+        return self.multiColumnTableRows("Security Groups",
+                size=5,
+                items=sgs,
+                style='class=listTable',
+                dest="/vs/securityGroupEdit")
+    
+    
     
 class SkillsBean(DefaultBean):
     
