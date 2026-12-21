@@ -71,6 +71,15 @@ class DbPrivilege(models.Model):
 
     def __str__(self):
         return self.privilegeName 
+    
+    def getID(self):
+        return self.privilegeID
+    
+    def getStyle(self):
+        return ''
+    
+    def hasQuantity(self):
+        return False
 
 
 class DbOrganization(models.Model):

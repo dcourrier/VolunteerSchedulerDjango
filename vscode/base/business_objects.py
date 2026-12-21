@@ -10620,6 +10620,20 @@ class ObjectFactory(VSBase):
         ObjectFactory._scheduleStatusAccepted = ValueTableManager().getValue(table='ScheduleStatus', key=ScheduleStatus.ACCEPTED)
         ObjectFactory._scheduleStatusRejected = ValueTableManager().getValue(table='ScheduleStatus', key=ScheduleStatus.REJECTED)
         ObjectFactory._scheduleStatusNotSet = ValueTableManager().getValue(table='ScheduleStatus', key=ScheduleStatus.NOT_SET)
+     
+    def getAvailablePrivileges(self, sg, org, dbo=False):
+        result = []
+        orgid = self.getOrgid(org)
+        dbs = DbPrivilege.objects.exclude(deleteFlag=True)\
+        .filter(securityGroups__organization_id=orgid)\
+        .exclude(securityGroups__securityGroupID=sg.securityGroupID).distinct()\
+        .order_by('privilegeName')
+        if dbo:
+            result = dbs
+        else:
+            for db in dbs:
+                result.append(Privilege(db))
+        return result    
         
     def getConfigurableProperties(self, org, dbo=False):
         result = []
@@ -10882,7 +10896,7 @@ class ObjectFactory(VSBase):
                 result.append(Project(obj))
         return result
     
-    def getSecurityGroups(self, org=None, li=None, dbo=True):
+    def getSecurityGroups(self, org=None, li=None, dbo=False):
         if li and isinstance(li, Login):
             li = li.myDb
         result = []
@@ -11114,11 +11128,15 @@ class ObjectFactory(VSBase):
                 result.append(Location(dbo))
         return result
     
-    def getPrivilege(self, pid):
+    def getPrivilege(self, oid, dbo=False):
         result = None
         try: 
-            dbo = DbPrivilege.objects.exclude(deleteFlag=True).get(pk=pid)
-            result = Privilege(dbo)
+            db = DbPrivilege.objects.exclude(deleteFlag=True).get(pk=oid)
+            if db:
+                if dbo:
+                    result=db
+                else:
+                    result = Privilege(db)
         except:
             pass
         return result
@@ -11552,7 +11570,7 @@ class ObjectFactory(VSBase):
                     privilegeUpdateUser=uid)
         return Privilege(dbo)
     
-    def getSecurityGroup(self, oid=None, name=None, org=None, dbo=True):
+    def getSecurityGroup(self, oid=None, name=None, org=None, dbo=False):
         result = None
         if name and org:
             orgid = self.getOrgid(org)

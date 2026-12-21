@@ -5,7 +5,6 @@
 </script>
 {% VSAuthorizer _type=ADD_SECURITY_GROUP %}
     <table cellpadding="5" align="center">
-        <th colspan="2"><h3>Add Security Group</h3></th>
         <form action='/vs/addSecurityGroup' method='post'>
         {% csrf_token %}
         <c-errorMessage :err='err'></c-errorMessage> 

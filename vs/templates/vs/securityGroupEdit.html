@@ -1,0 +1,74 @@
+{% load VSAuthorizer %}
+{% cotton basicLayout title='Security Group' help='/vs/help?securityGroups'%}
+<script type="text/javascript">
+	function loaded() {}
+</script>
+{% VSAuthorizer _type=UPDATE_SECURITY_GROUP %}
+    <table cellpadding="5" align="center">
+        <form action='/vs/securityGroupUpdate' method='post'>
+        {% csrf_token %}
+        <input type=hidden name='oid' value='{{ oid }}'/> 
+        <c-errorMessage :err='err'></c-errorMessage> 
+         <table align="center" cellpadding="5">
+             <th><h4>Edit Security Group</h4></th>
+             <tr>
+                 <td>
+                     <label for="name">Name</label>&nbsp; 
+                     <input type='text' 
+                     			id="name" 
+                     			name='name'
+                                size="30"
+                                value="{{ name }}"
+                                maxlength="255" />
+                 </td>
+             </tr>
+             <tr>
+                 <td>
+                     <label for="level">Level</label>&nbsp; 
+                     <input type='text' 
+                     				id="level"
+                     				name='level' 
+                                    size="3"
+                                value="{{ level }}"
+                                    maxlength="3"/>
+                 </td>
+             </tr>
+             <tr>
+                 <td>
+                     <label for="description">Description</label>&nbsp; 
+                     <input type='text' 
+                     				id="description"
+                     				name='description'
+                                value="{{ description }}" 
+                                    size="30"
+                                    maxlength="255"/>
+                 </td>
+             </tr>
+             <tr>
+                 <td>
+                    <button
+                    	type='submit' 
+                    	name='action'
+                    	value='Save'
+                        class="reset-style">Save</button>&nbsp;
+                    <button
+                    	type='submit' 
+                    	name='action'
+                    	value='Delete'
+                        class="reset-style">Delete</button>&nbsp;
+                    <button 
+                    type="button" 
+                    onclick="window.location.href='/vs/securityGroups'">
+                    	Cancel
+                    </button>
+                 </td></tr>
+         </table>
+     </form>
+{% VSAuthorizer_end %}
+{% VSAuthorizer _type=UPDATE_SECURITY_GROUP_PRIVILEGE %}
+<table class='listTable'>
+<tr><td valign='top'>{{availableTable|safe}}</td><td valign='top'>{{assignedTable|safe}}</td></tr>
+</table>
+
+{% VSAuthorizer_end %}
+{% endcotton %}

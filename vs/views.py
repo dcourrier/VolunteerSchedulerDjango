@@ -39,6 +39,8 @@ def logout(request):
            
            
 class AddLocationView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -70,6 +72,8 @@ class AddLocationView(View):
   
                      
 class AddLoginView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -101,6 +105,8 @@ class AddLoginView(View):
   
                     
 class AddProjectView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -144,6 +150,8 @@ class AddProjectView(View):
    
                     
 class AddOrganizationView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -175,6 +183,8 @@ class AddOrganizationView(View):
         
            
 class AddProjectResourceView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -207,6 +217,8 @@ class AddProjectResourceView(View):
      
                     
 class AddResourceView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -237,38 +249,34 @@ class AddResourceView(View):
             return render(request, 'vs/resources.html', context)
           
           
-class AddSecurityGroupView(View):
+class AddSecurityGroupPrivilegeView(View):
+    def __init__(self):
+        super().__init__()
+        self.of = ObjectFactory()
 
     def get(self, request, *args, **kwargs):
-        return self.post(request, *args, **kwargs)
-    
-    def post(self, request, *args, **kwargs):
-        # print('AddSecurrityGroupView post')
         hBean = HomeBean(request)
         if hBean.isVolunteerUser():
             return render(request, 'vs/volunteerHome')
-        bean = SecurityGroupsBean(request)
-        try: 
-            with transaction.atomic():
-                context = bean.submit()
-            if context.get('err'):
-                emsg = context.get('errMsg')           
-                context = bean.setup()
-                context['err'] = True
-                context['errMsg'] = emsg
-                result = render(request, 'vs/securityGroups.html', context)
-                # print('AddSecurrityGroupView no except'  + str(result))
-                return result
-            return redirect('/vs/securityGroups')
-        except Exception as err: 
-            context = bean.setup()
-            context['err'] = True
-            context['errMsg'] = str(err)
-            # print('AddskillView except'  + str(context))
-            return render(request, 'vs/securityGroups.html', context)           
+        sgid = request.GET.get('sgid')
+        oid = request.GET.get('id')
+        sg = self.of.getSecurityGroup(oid=sgid, dbo=True)
+        priv = self.of.getPrivilege(oid=oid, dbo=True)
+        if sg and priv:
+            sg.privileges.add(priv)
+        sgb = SecurityGroupBean(request)
+        context = sgb.setup(sgid)
+        tgt = 'vs/securityGroupEdit.html'
+        return render(request, tgt, context)
+         
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)        
      
            
 class AddSkillView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -300,6 +308,8 @@ class AddSkillView(View):
           
                     
 class AddSubprojectView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -349,6 +359,8 @@ class AddSubprojectView(View):
  
                     
 class AddTaskView(View):
+    def __init__(self):
+        super().__init__()
 
     def post(self, request, *args, **kwargs):
         # print('AddOrganizationView post')
@@ -379,6 +391,8 @@ class AddTaskView(View):
      
    
 class AddTeamView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -430,6 +444,8 @@ class AddTeamView(View):
 
    
 class AssignResourceView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         # print('AddLocationView post')
@@ -459,6 +475,8 @@ class AssignResourceView(View):
  
  
 class AssignVolunteerToTeamView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         # print('AddLocationView post')
@@ -489,9 +507,10 @@ class AssignVolunteerToTeamView(View):
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
  
-     
-   
+        
 class AssignTeamView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         # print('AddLocationView post')
@@ -523,6 +542,8 @@ class AssignTeamView(View):
  
                 
 class ConfigurablePropertiesView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         hBean = HomeBean(request)
@@ -537,6 +558,8 @@ class ConfigurablePropertiesView(View):
     
                 
 class ConfigurablePropertiesUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -563,6 +586,8 @@ class ConfigurablePropertiesUpdateView(View):
             return render(request, "vs/ConfigurableProperties.html", context)
         
 class DummyView(View):
+    def __init__(self):
+        super().__init__()
         
     def post(self, request, *args, **kwargs):
         return render(request, "vs/dummy.html")
@@ -572,6 +597,8 @@ class DummyView(View):
 
 
 class HelpView(View):
+    def __init__(self):
+        super().__init__()
         
     def post(self, request, *args, **kwargs):
         bean = HelpBean(request)
@@ -582,6 +609,8 @@ class HelpView(View):
 
          
 class Home(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -599,6 +628,8 @@ class Home(View):
 
          
 class HouseholdsView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -612,6 +643,8 @@ class HouseholdsView(View):
     
             
 class LocationEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -631,6 +664,8 @@ class LocationEditView(View):
    
                 
 class LocationsView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -645,6 +680,8 @@ class LocationsView(View):
  
                 
 class LocationUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -673,6 +710,8 @@ class LocationUpdateView(View):
 
 
 class LoginView(View):
+    def __init__(self):
+        super().__init__()
 
     def post(self, request, *args, **kwargs):
         login = request.POST.get('login')
@@ -709,6 +748,8 @@ class LoginView(View):
     
                 
 class LoginsView(View):
+    def __init__(self):
+        super().__init__()
 
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
@@ -723,6 +764,8 @@ class LoginsView(View):
         
                 
 class LoginEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -739,8 +782,11 @@ class LoginEditView(View):
         bean = LoginEditBean(request)
         context = bean.setup()                  
         return  render(request, "vs/loginEdit.html", context)
+
              
 class LoginUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -765,8 +811,11 @@ class LoginUpdateView(View):
             context['errMsg'] = 'Exceptiion: ' + str(err)
             print('LoginUpdateView handling err')
             return render(request, "vs/loginEdit.html", context)
+
                   
 class OrganizationEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -786,6 +835,8 @@ class OrganizationEditView(View):
    
         
 class OrganizationsView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -800,6 +851,8 @@ class OrganizationsView(View):
             
         
 class OrganizationSelectView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -818,6 +871,8 @@ class OrganizationSelectView(View):
           
           
 class OrganizationSelectedView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -835,6 +890,8 @@ class OrganizationSelectedView(View):
    
         
 class OrganizationUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -861,6 +918,8 @@ class OrganizationUpdateView(View):
 
                 
 class PrivilegesView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         hBean = HomeBean(request)
@@ -872,10 +931,11 @@ class PrivilegesView(View):
     
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
- 
-   
+    
             
 class ProjectEditView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         try:
@@ -895,6 +955,8 @@ class ProjectEditView(View):
     
                   
 class ProjectsView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -909,6 +971,8 @@ class ProjectsView(View):
 
                 
 class ProjectUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -946,6 +1010,8 @@ class ProjectUpdateView(View):
  
             
 class ProjectResourceEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -965,6 +1031,8 @@ class ProjectResourceEditView(View):
 
                 
 class ProjectResourceUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -995,6 +1063,8 @@ class ProjectResourceUpdateView(View):
  
    
 class ReleaseResourceView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         # print('AddLocationView post')
@@ -1021,9 +1091,35 @@ class ReleaseResourceView(View):
     
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
- 
+
+           
+class RemoveSecurityGroupPrivilegeView(View):
+    def __init__(self):
+        super().__init__()
+        self.of = ObjectFactory()
+
+    def get(self, request, *args, **kwargs):
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        sgid = request.GET.get('sgid')
+        oid = request.GET.get('id')
+        sg = self.of.getSecurityGroup(oid=sgid, dbo=True)
+        priv = self.of.getPrivilege(oid=oid, dbo=True)
+        if sg and priv:
+            sg.privileges.remove(priv)
+        sgb = SecurityGroupBean(request)
+        context = sgb.setup(sgid)
+        tgt = 'vs/securityGroupEdit.html'
+        return render(request, tgt, context)
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)        
+     
    
 class RemoveVolunteerFromTeamView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         # print('AddLocationView post')
@@ -1052,8 +1148,11 @@ class RemoveVolunteerFromTeamView(View):
     
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
+
                  
 class ResourceEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -1073,6 +1172,8 @@ class ResourceEditView(View):
    
                
 class ResourcesView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1087,6 +1188,8 @@ class ResourcesView(View):
 
                 
 class ResourceUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1115,9 +1218,28 @@ class ResourceUpdateView(View):
             context['errMsg'] = str(err)
             # print('LocationUpdateView handling err')
             return render(request, "vs/resourceEdit.html", context)
-       
+                
+class SecurityGroupEditView(View):
+    def __init__(self):
+        super().__init__()
+
+    def get(self, request, *args, **kwargs):
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = SecurityGroupBean(request)
+        context = bean.setup()
+        #print('SecurityGroupEditView ' + str(context))
+        return render(request, "vs/securityGroupEdit.html", context)
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs) 
+    
+         
                 
 class SecurityGroupsView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         hBean = HomeBean(request)
@@ -1129,9 +1251,36 @@ class SecurityGroupsView(View):
     
     def post(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs) 
+
+                
+class SecurityGroupUpdateView(View):
+    def __init__(self):
+        super().__init__()
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('LocationUpdateView')
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = SecurityGroupBean(request)
+        try: 
+            bean.submit()
+            return redirect('/vs/securityGroups')
+        except Exception as err:
+            traceback.print_exc()   
+            context = bean.setup()                  
+            context['err'] = True 
+            context['errMsg'] = str(err)
+            # print('LocationUpdateView handling err')
+            return render(request, "vs/securityGroupEdit.html", context)
     
             
 class SkillEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -1151,6 +1300,8 @@ class SkillEditView(View):
    
                 
 class SkillsView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1165,6 +1316,8 @@ class SkillsView(View):
       
                 
 class SkillUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1191,6 +1344,8 @@ class SkillUpdateView(View):
 
         
 class TasksView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1205,6 +1360,8 @@ class TasksView(View):
                   
             
 class TaskEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -1224,6 +1381,8 @@ class TaskEditView(View):
      
                 
 class TaskUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1250,6 +1409,8 @@ class TaskUpdateView(View):
         
             
 class TeamEditView(View):
+    def __init__(self):
+        super().__init__()
     
     def post(self, request, *args, **kwargs):
         return  self.get(request, *args, **kwargs)
@@ -1269,6 +1430,8 @@ class TeamEditView(View):
      
                 
 class TeamUpdateView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)
@@ -1295,6 +1458,8 @@ class TeamUpdateView(View):
 
    
 class UnassignTeamView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         # print('AddLocationView post')
@@ -1326,6 +1491,8 @@ class UnassignTeamView(View):
       
                     
 class UtilitiesView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         context = {}
@@ -1336,6 +1503,8 @@ class UtilitiesView(View):
      
       
 class VolunteersView(View):
+    def __init__(self):
+        super().__init__()
 
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)

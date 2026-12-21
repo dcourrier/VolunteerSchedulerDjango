@@ -3363,6 +3363,141 @@ class ResourcesBean(DefaultBean):
                 dest="/vs/resourceEdit")
        
     
+class SecurityGroupBean(DefaultBean):
+    
+    def __init__(self,request):
+        super().__init__(request)
+        
+    def setup(self, oid=None):
+        error = False
+        errorMessage = ""
+        name = None
+        level = None
+        description = None
+        name = None
+        sg = None
+        if not oid:
+            oid = self.sessionData.request.GET.get('id')
+        if not oid:
+            error = True
+            errorMessage='request did not include an ID'
+        else:
+            sg = self.of.getSecurityGroup(oid=oid,dbo=True)
+            if not sg:
+                error = True
+                errorMessage = "no Security Group with ID: " + str(oid)
+            else:
+                name = sg.securityGroupName
+                level = sg.level
+                description = sg.securityGroupDescription
+        result = {
+            'err':error,
+            'errorMessage':errorMessage,
+            'oid': oid,
+            'name': name,
+            'level': level,
+            'description': description,
+            'availableTable': self.getAvailableTable(sg),
+            'assignedTable': self.getAssignedTable(sg)
+            }
+        return result
+        
+    def submit(self):
+        result = {}
+        error = False
+        errorMessage = ""
+        request = self.sessionData.request
+        action = request.POST.get('action')
+        oid = request.POST.get('oid')
+        name = request.POST.get('name')
+        level = request.POST.get('level')
+        description = request.POST.get('description')
+        if not oid:
+            error = True
+            errorMessage = "no security group ID"
+        else:
+            login = self.sessionData.getCurrentLogin()
+            org = self.sessionData.organization
+            if action == 'Delete':
+                sg = self.of.getSecurityGroup(oid=oid)
+                sg.delete()
+            else:
+                self.sessionData.oid = oid
+                if Utils.isBlank(name):
+                    error = True
+                    errorMessage = "name not specified"
+                if Utils.isBlank(level):
+                    error = True
+                    errorMessage += " level not specified"
+                if Utils.isBlank(description):
+                    error = True
+                    errorMessage += " description not specified"
+            if not error:
+                try:
+                    sg = self.of.getSecurityGroup(oid=oid)
+                    if not sg:
+                        result = ""
+                        error = True
+                        errorMessage = "There is no security group with ID\"" + str(oid) + "\" in the database."
+                    else:
+                        changed = False
+                        if sg.getSecurityGroupName() != name:
+                            changed = True
+                            sg.setSecurityGroupName(name)
+                        if sg.getLevel() != int(level):
+                            changed = True
+                            sg.setLevel(int(level))
+                        if sg.getSecurityGroupDescription() != description:
+                            changed = True
+                            sg.setSecurityGroupDescription(description)
+                        if changed:
+                            with transaction.atomic():
+                                sg.save()
+                except Exception as pe:
+                    super().handleException(pe)
+                    error = True
+                    errorMessage = str(pe)
+        if error:
+            result = self.setup()
+            result['err'] = True
+            result['errMsg'] = errorMessage
+            result['target']= Menu.SECURITY_GROUPS
+            print('SecurityGroupBean submit ' + str(result))
+        else:
+            result = self.setup()
+            result['err'] = False
+            result['errMsg'] = ''
+            result['target']= Menu.SECURITY_GROUPS
+        self.sessionData.context = result
+        self.sessionData.currentLogin = login
+        return result
+    
+    def getAssignedTable(self, sg):
+        if sg:
+            privs = sg.privileges.all().order_by('privilegeName')
+            return self.multiColumnTableRows("Assigned Privileges",
+                    size=3,
+                    items=privs,
+                    height=250,
+                    style='class=listTable',
+                    dest="/vs/removeSecurityGroupPrivilege?sgid=" + str(sg.securityGroupID))
+        else:
+            return ''
+    def getAvailableTable(self, sg):
+        if sg:
+            org = self.sessionData.organization
+            privs = self.of.getAvailablePrivileges(sg, org, dbo=True)
+            return self.multiColumnTableRows("Available Privileges",
+                    size=3,
+                    items=privs,
+                    height=250,
+                    style='class=listTable',
+                    dest="/vs/addSecurityGroupPrivilege?sgid=" + str(sg.securityGroupID))
+        else:
+            return ''
+    
+   
+    
 class SecurityGroupsBean(DefaultBean):
     
     def __init__(self,request):
@@ -3438,7 +3573,7 @@ class SecurityGroupsBean(DefaultBean):
                 style='class=listTable',
                 dest="/vs/securityGroupEdit")
     
-    
+       
     
 class SkillsBean(DefaultBean):
     
