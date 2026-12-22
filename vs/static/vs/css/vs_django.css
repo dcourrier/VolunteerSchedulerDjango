@@ -1,0 +1,39 @@
+ /* 1. The Scrollable Wrapper Container */
+    div.table-container {
+      max-height: 148px;    /* Limits height to force vertical scrollbar */
+      overflow-y: auto;     /* Enables vertical scrolling */
+      overflow-x: auto;     /* Enables horizontal scrolling if content is wide */
+      width: 100%;
+    }
+
+    /* Base Table Styling */
+    table.scrollableFixedHeader {
+      border-collapse: collapse;
+      width: 100%;
+      font-family: sans-serif;
+    }
+
+   td.scrollableFixedHeader {
+      padding: 12px 15px;
+      text-align: center;
+      border: 1px solid rgb(0, 0, 0);
+    }
+
+    /* 2. Global Sticky Header Rules */
+        thead th.scrollableFixedHeader {
+      	position: sticky;
+    	background-image: url(http://laptop1/images/volsched/WhiteUpholstery.jpg);
+        z-index: 2;                /* Keeps headers above scrolling body cells */
+    }
+
+    /* 3. Row-Specific Top Offsets (The Magic Link) */
+    .header-row-1 th {
+        top: 0;
+        height: 45px;
+    	background-image: url(http://laptop1/images/volsched/WhiteUpholstery.jpg);
+    }
+
+    .header-row-2 th {
+        top: 45px; /* Must equal the exact height of the first row */
+   		background-image: url(http://laptop1/images/volsched/WhiteUpholstery.jpg);
+    }

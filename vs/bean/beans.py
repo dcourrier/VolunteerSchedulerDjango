@@ -2780,7 +2780,7 @@ class ProjectEditBean(DefaultBean):
         #print('ProjectEditBean setup ' + str(oid))
         project = self.of.getProject(oid=oid,dbo=True)
         result = {
-            'oid': oid,
+            'projectID': oid,
             'project' : project,
             'nameMaxLength': Project.NAME_LENGTH,
             'statusSelect': self.getStatusSelect(project),
@@ -3253,6 +3253,7 @@ class ResourceEditBean(DefaultBean):
             oid = self.sessionData.oid
         else:
             self.sessionData.oid = oid 
+            self.sessionData.projectID = oid
         res = self.of.getResource(oid=oid,dbo=True)
         #print('LocationEditBean setup ' + str(loc))
         result['oid'] = oid
@@ -3974,6 +3975,7 @@ class TaskEditBean(DefaultBean):
     def submit(self):
         dirty = False
         oid = self.sessionData.oid
+        projectID = self.sessionData.projectID
         org = self.sessionData.organization
         orgid = self.of.getOrgid(org)
         task = self.of.getTask(oid=oid, dbo=True)
@@ -3983,7 +3985,7 @@ class TaskEditBean(DefaultBean):
         #print(parms)
         parm = parms.get('Cancel')
         if parm:
-            pass
+            result = "/vs/projectEdit?id=" + str(projectID)
         else:
             parm = parms.get('addActivity')
             if parm:
@@ -4154,12 +4156,8 @@ class TaskEditBean(DefaultBean):
             if dirty:
                 with transaction.atomic():
                     task.save()
-        
-        pid = task.parent_id
-        #print(pid)
-        result = '/vs/tasks'    
-        if pid:
-            result = '/vs/taskEdit?id=' + str(pid)
+    
+            result = '/vs/taskEdit?id=' + str(oid) + '&projectID='+ str(projectID)
         #print(result)
         return result
         
@@ -4169,24 +4167,27 @@ class TasksBean(DefaultBean):
         super().__init__(request)
         
     def setup(self):
+        pid = self.sessionData.request.GET.get('projectID')
         result = {
+            'projectID': pid,
             'err': False,
-            'tasksTable' : self.getTable()
+            'tasksTable' : self.getTable(pid)
             }
         return result
         
     def submit(self):
         #print('Taskbean submit enter')
+        result = {}
+        error = False
+        errorMessage = ""
         if not self.sessionData.context:
             self.sessionData.context = {}
         login = self.sessionData.getCurrentLogin()
         org = self.sessionData.organization
+        pid = self.sessionData.request.POST.get('projectID')
         name = self.sessionData.request.POST.get('taskName')
         sequence = self.sessionData.request.POST.get('taskSequence')
         pid=self.sessionData.projectID
-        result = {}
-        error = False
-        errorMessage = ""
         if Utils.isBlank(name):
             #print('Taskbean submit blank name ' + str(name))
             error = True
@@ -4215,7 +4216,6 @@ class TasksBean(DefaultBean):
             result['err'] = True
             result['errMsg'] = errorMessage
         else:
-            
             result = self.setup()
             result['err'] = False
             result['errMsg'] = None
@@ -4223,7 +4223,7 @@ class TasksBean(DefaultBean):
         self.sessionData.currentLogin = login
         return result
     
-    def getTable(self):
+    def getTable(self, pid):
         org = self.sessionData.organization
         items = self.of.getTasks(org=org,sub=False,dbo=True)
         #print('TasksBean getTable ' + str(items))
@@ -4231,7 +4231,7 @@ class TasksBean(DefaultBean):
                 size=5,
                 items=items,
                 style='class=listTable',
-                dest="/vs/taskEdit")
+                dest="/vs/taskEdit?projectID=" + str(pid))
           
     
 class TeamsBean(DefaultBean):

@@ -11585,18 +11585,22 @@ class ObjectFactory(VSBase):
                 result = SecurityGroup(db)
         return result   
 
-    def addDefaultAuthorizations(self, org, loginId): 
-        if not org.getOrganizationID(): 
-            org.save()
+    def addDefaultAuthorizations(self, org, loginId):
+        orgid = self.getOrgid(org)
         defOrg = self.getOrganization(name='System')
-        groups = self.getSecurityGroups(defOrg)
+        groups = self.getSecurityGroups(defOrg, dbo=True)
         for sg in groups:
             #print(str(sg)) 
-            sg2 = SecurityGroup(sg=sg)
-            sg2.setOrganization(org)
-            sg2.setCreateUser(loginId)
-            sg2.setUpdateUser(loginId)
+            sg2 = DbSecurityGroup()
+            sg2.organization_id = orgid
+            sg2.level = sg.level
+            sg2.securityGroupName = sg.securityGroupName
+            sg2.securityGroupDescription = sg.securityGroupDescription
+            sg2.securityGroupCreateUser = loginId
+            sg2.securityGroupUpdateUser = loginId
             sg2.save()
+            for priv in sg.privileges.all():
+                sg2.privileges.add(priv)
  
 
     def getNewSecurityGroup(self, name, desc, level, uid, org):

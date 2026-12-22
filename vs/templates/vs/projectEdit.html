@@ -1,49 +1,6 @@
 {% load VSAuthorizer %}
 {% cotton basicLayout title=Project Edit help='/vs/help?projects'%}
 <c-slot name='extraHead'>
-
-  <style>
-    /* 1. The Scrollable Wrapper Container */
-    div.table-container {
-      max-height: 148px;    /* Limits height to force vertical scrollbar */
-      overflow-y: auto;     /* Enables vertical scrolling */
-      overflow-x: auto;     /* Enables horizontal scrolling if content is wide */
-      width: 100%;
-    }
-
-    /* Base Table Styling */
-    table.scrollableFixedHeader {
-      border-collapse: collapse;
-      width: 100%;
-      font-family: sans-serif;
-    }
-
-   td.scrollableFixedHeader {
-      padding: 12px 15px;
-      text-align: center;
-      border: 1px solid rgb(0, 0, 0);
-    }
-
-    /* 2. Global Sticky Header Rules */
-        thead th.scrollableFixedHeader {
-      	position: sticky;
-    	background-image: url(http://laptop1/images/volsched/WhiteUpholstery.jpg);
-        z-index: 2;                /* Keeps headers above scrolling body cells */
-    }
-
-    /* 3. Row-Specific Top Offsets (The Magic Link) */
-    .header-row-1 th {
-        top: 0;
-        height: 45px;
-    	background-image: url(http://laptop1/images/volsched/WhiteUpholstery.jpg);
-    }
-
-    .header-row-2 th {
-        top: 45px; /* Must equal the exact height of the first row */
-   		background-image: url(http://laptop1/images/volsched/WhiteUpholstery.jpg);
-    }
-
-  </style>
 </c-slot>
 <script type="text/javascript">
 	function loaded() {}
@@ -53,14 +10,14 @@
         <th colspan="2"><h3>Edit Project</h3></th>
         <form action='/vs/projectUpdate' method='post'>
         {% csrf_token %}
-  		<input type="hidden" id="oid" name="oid" value="{{oid}}"/>
+  		<input type="hidden" id="projectID" name="projectID" value="{{projectID}}"/>
         <c-errorMessage :err='err'></c-errorMessage> 
             <tr width='100%' align="center">
                 <td width='100%'  align="center">
                      <table width='100%' class="centered">
                          <tr  width='100%'  align="center">
                              <td  align="right">
-                                 <label for="name">Name: </label>&nbsp
+                                 <label for="name">Name: </label>&nbsp;
                                   <input type='text' 
                                   			  id="name"
                                   			  name='name'
@@ -69,7 +26,7 @@
                                                maxlength="{{ nameMaxLength }}"/>
                              </td>
                              <td align="center">
-                                 <label for="startDate">Start Date: </label>&nbsp
+                                 <label for="startDate">Start Date: </label>&nbsp;
                                      <input type='text' 
                                      			id="startDate"
                                      			name="startDate"
@@ -80,7 +37,7 @@
                                                 maxlength="10"/>
                              </td>
                              <td>
-                                 <label for="finishDate">Finish Date: </label>&nbsp
+                                 <label for="finishDate">Finish Date: </label>&nbsp;
                                      <input type='text' 
                                      			id="finishDate"
                                      			name="finishDate"
@@ -102,32 +59,24 @@
 					<input type="submit" 
                 	class="reset-style"
                 	name="action" 
-                	value="Save"/>&nbsp
+                	value="Save"/>&nbsp;
 {% VSAuthorizer2 _type=DELETE_PROJECT %}
 					<input type="submit" 
 					class="reset-style"
 					name="action" 
-					value="Delete"/>&nbsp
+					value="Delete"/>&nbsp;
 {% VSAuthorizer2_end %}
 {% VSAuthorizer2 _type=VIEW_TASKS %}
 	                    <button 
 		                    type="button" 
-		                    onclick="window.location.href='/vs/tasks'">
+		                    onclick="window.location.href='/vs/tasks?projectID={{ projectID }}'">
 	                    	Manage Tasks
-	                    </button>
-                    {% if parentID %}
-	                    <button 
-		                    type="button" 
-		                    onclick="window.location.href='/vs/projectEdit?id={{ parentID }}'" >
-	                    Cancel
-	                    </button>
-                    {% else %}
+	                    </button>&nbsp;
 	                    <button 
 		                    type="button" 
 		                    onclick="window.location.href='/vs/projects'">
 	                    	Cancel
 	                    </button>
-                    {% endif %}
 {% VSAuthorizer2_end %}
                 </td></tr>
         </form>

@@ -1348,15 +1348,16 @@ class TasksView(View):
         super().__init__()
 
     def get(self, request, *args, **kwargs):
-        return self.post(request, *args, **kwargs)
-    
-    def post(self, request, *args, **kwargs):
         hBean = HomeBean(request)
         if hBean.isVolunteerUser():
             return render(request, 'vs/volunteerHome')
         bean = TasksBean(request)
         context = bean.setup()
+        #print('TasksView ' + str(context))
         return render(request, "vs/tasks.html", context)
+    
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
                   
             
 class TaskEditView(View):
