@@ -11419,11 +11419,14 @@ class ObjectFactory(VSBase):
             result = Address(dbo)
         return result
 
-    def getActivity(self, oid):
+    def getActivity(self, oid, dbo=False):
         result = None
-        dbo = DbActivity.objects.exclude(deleteFlag=True).filter(pk=oid).first()
-        if dbo:
-            result = Activity(dbo)
+        db = DbActivity.objects.exclude(deleteFlag=True).filter(pk=oid).first()
+        if db:
+            if dbo:
+                result = db
+            else:
+                result = Activity(db)
         return result
     
     def getProject(self, oid=None,name=None,org=None,dbo=False):

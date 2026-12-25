@@ -556,7 +556,7 @@ class Utils():
             if value is arg and not name.startswith('_'):
                 return name
      
-    def getMethods(obj=None, cls=None):
+    def getMethods(self, obj=None, cls=None):
         methods = []
         if cls:
             methods_info = inspect.getmembers(cls, predicate=inspect.isroutine)
@@ -697,6 +697,7 @@ class Utils():
     @staticmethod
     def getSystemAdminId():
         if not Utils.systemAdminId:
+            from vscode.base.business_objects import ObjectFactory
             of = ObjectFactory()
             adminName = VSSystemOption().get(Constants.PROPERTY_SYSTEM_ID)
             org = None
@@ -708,14 +709,14 @@ class Utils():
             if org:
                 li = of.getLogin(adminName, org)
                 if li:
-                    systemAdminID = li.getLoginID()
-            return systemAdminId
+                    Utils.systemAdminID = li.getLoginID()
+            return Utils.systemAdminId
     
     @staticmethod
     def isSameDay(event1, event2):
         result = True
         if not event1 or not event2:
-            result = false
+            result = False
         else: 
             d1 = event1.getEventDate()
             d2 = event2.getEventDate()
@@ -726,7 +727,7 @@ class Utils():
                     d2 = d2.date()
                 result = d1 == d2
             else:
-                result = false
+                result = False
         return result
     
 

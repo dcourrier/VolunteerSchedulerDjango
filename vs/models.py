@@ -382,6 +382,16 @@ class DbActivity(models.Model):
                               null=True,
                               blank=True,
                               related_name='activities')
+    team = models.ForeignKey('DbTeam',
+                              on_delete=models.CASCADE,
+                              null=True,
+                              blank=True,
+                              related_name='activities')
+    volunteer = models.ForeignKey('DbVolunteer',
+                              on_delete=models.CASCADE,
+                              null=True,
+                              blank=True,
+                              related_name='activities')
     
     def getID(self):
         return self.activityID
@@ -426,10 +436,7 @@ class DbVolunteer(models.Model):
                                       null=True)
     skills = models.ManyToManyField('DbVolunteerSkill',
                                     related_name='volunteers',
-                                  blank=True)
-    activities = models.ManyToManyField(DbActivity,
-                                        related_name='volunteers',
-                                        blank=True)                        
+                                  blank=True)                    
     def __str__(self):
         return str(self.volunteerFirstName) + ' ' + str(self.volunteerLastName)
     
@@ -467,9 +474,6 @@ class DbTeam(models.Model):
                     blank=True,
                     null=True)
     volunteers = models.ManyToManyField(DbVolunteer,
-                    related_name='teams',
-                    blank=True)
-    activities = models.ManyToManyField(DbActivity,
                     related_name='teams',
                     blank=True)
     

@@ -93,7 +93,7 @@ class ObjectFactoryTests(VSTestBase):
             super().handleException(e)
         assert not err, "got an exception"
         assert rows, 'no result'
-        assert len(rows) == 61, 'invalID row count expected 61, but got: ' + str(len(rows))
+        assert len(rows) == 59, 'invalID row count expected 59, but got: ' + str(len(rows))
         
     def test_getTableSize(self):
         LoaderManager().load()

@@ -36,8 +36,61 @@ def logout(request):
         SessionData().organization = None
         SessionData().currentLoginPrivileges = []
         return render(request, "vs/login.html") 
-           
-           
+                   
+            
+class ActivityEditView(View):
+    def __init__(self):
+        super().__init__()
+    
+    def post(self, request, *args, **kwargs):
+        return  self.get(request, *args, **kwargs)
+    
+    def get(self, request, *args, **kwargs):
+        try:
+            hBean = HomeBean(request)
+            if hBean.isVolunteerUser():
+                return render(request, 'vs/volunteerHome')
+        except NeedOrganizationException:
+            bean = OrganizationSelectionBean(request)
+            context = bean.setup()
+            return render(request, "vs/organizationSelect.html", context)
+        bean = ActivityEditBean(request)
+        context = bean.setup()                  
+        return  render(request, "vs/activityEdit.html", context)          
+   
+        
+class ActivityUpdateView(View):
+    def __init__(self):
+        super().__init__()
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('OrganizationUpdateView')
+        oid = request.POST.get('oid')
+        projectID = request.POST.get('projectID')
+        taskID = request.POST.get('taskID')
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = ActivityEditBean(request)
+        try: 
+            with transaction.atomic():
+                bean.submit()
+            return redirect('/vs/taskEdit?id=' + str(taskID) + '&projectID=' + str(projectID))
+        except Exception as err: 
+            bean = OrganizationEditBean(request)
+            context = bean.setup(oid)
+            context['oid'] = oid
+            context['projectID'] = projectID
+            context['taskID'] = taskID                          
+            context['err'] = True 
+            context['errMsg'] = str(err)
+            # print('OrganizationUpdateView handling err')
+            return render(request, "vs/activityEdit.html", context)
+
+          
 class AddLocationView(View):
     def __init__(self):
         super().__init__()

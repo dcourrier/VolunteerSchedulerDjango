@@ -1,4 +1,5 @@
 from datetime import datetime as DT
+from dateutil.relativedelta import relativedelta
 from django.contrib import messages
 from django.db import models,IntegrityError,transaction
 from django.template.context_processors import request
@@ -1632,7 +1633,152 @@ class DefaultBean(SessionDataBean):
     def logout(self):
         self.sessionData.currentLogin = None
         return Login.LOGIN_MAIN
+ 
     
+class ActivityEditBean(DefaultBean):
+    
+    def __init__(self, request):
+        super().__init__(request)
+        
+    def setup(self):
+        result = {}
+        request = self.sessionData.request
+        org = self.sessionData.organization
+        orgid = self.of.getOrgid(org)
+        oid = request.GET.get('id')
+        pid = request.GET.get('projectID')
+        tid = request.GET.get('taskID')
+        #print('LocationEditBean setup ' + str(oid))
+        if not oid:
+            oid = self.sessionData.oid
+        else:
+            self.sessionData.oid = oid 
+        act = self.of.getActivity(oid=oid,dbo=True)
+        #print('LocationEditBean setup ' + str(loc))
+        result['oid'] = oid
+        result['activity'] = act
+        result['orgID'] = orgid
+        result['projectID'] = pid
+        result['taskID'] = tid
+        result['date'] = self.getActivityDate(act)
+        result['maxDate'] = self.getMaximumDate(act)
+        result['minDate'] = self.getMinimumDate(act)
+        result['teamSelect'] = self.getTeamSelect(act, org)
+        result['volunteerSelect'] = self.getVolunteerSelect(act, org)
+        return result
+    
+    def getMinimumDate(self, act):
+        dat = act.date
+        if not dat:
+            dat = DT.now().date()
+        dat = dat - relativedelta(years=2)
+        return dat.strftime("%Y-%m-%d")
+    
+    def getMaximumDate(self, act):
+        dat = act.date
+        if not dat:
+            dat = DT.now().date()
+        dat = dat + relativedelta(years=2)
+        return dat.strftime("%Y-%m-%d")
+    
+    def getActivityDate(self, act):
+        dat = act.date
+        if not dat:
+            dat = DT.now().date()
+        return dat.strftime("%Y-%m-%d")
+    
+    def getTeamSelect(self, activity, org):
+        tmId = activity.team_id
+        result = '\n<label for="teams">Team: </label>'
+        result += '\n<select id="teams" name="team">'
+        result += '\n<option value="">Select a Team</option>'
+        for tm in self.of.getTeams(org, dbo=True):
+            result += '\n<option value="'
+            result += str(tm.teamID)
+            result += '"'
+            if tmId and tmId == tm.teamID:
+                result += ' selected'
+            result += '>'
+            result += tm.teamName
+            result += '</option>'
+        result += '</select>'
+        return result
+        
+    def getVolunteerSelect(self, activity, org):
+        volId = activity.volunteer_id
+        result = '\n<label for="volunteers">Volunteer: </label>'
+        result += '\n<select id="volunteers" name="volunteer">'
+        result += '\n<option value="">Select a Volunteer</option>'
+        for vol in self.of.getVolunteers(org, dbo=True):
+            result += '\n<option value="'
+            result += str(vol.volunteerID)
+            result += '"'
+            if volId == vol.volunteerID:
+                result += ' selected'
+            result += '>'
+            result += str(vol)
+            result += '</option>'
+        result += '</select>'
+        return result
+     
+     
+    def submit(self):
+        request = self.sessionData.request
+        oid = request.POST.get('oid')
+        action = request.POST.get('action') 
+        name = request.POST.get('name')  
+        hoursWorked = request.POST.get('hoursWorked') 
+        description = request.POST.get('description')
+        actDate = request.POST.get('date')  
+        teamID = request.POST.get('teamID')
+        volunteerID = request.POST.get('volunteerID')    
+        print('ActivityEditBean oid ' + str(oid) + ' action ' + str(action) \
+              + ' name ' + str(name) + ' hoursWorked ' + str(hoursWorked)\
+              + ' description "' + str(description) + '" date ' + str(actDate)\
+              + ' teamID ' + str(teamID) + ' volunteerID ' + str(volunteerID))
+        if oid:
+            if name and len(name.strip()) > 1:
+                if action:
+                    act = self.of.getActivity(oid=oid, dbo=True)
+                    if act:
+                        if action == 'Save':
+                            act.name = name
+                            act.description = description
+                            if hoursWorked:
+                                hw = round(float(hoursWorked), 2)
+                                act.hoursWorked = hw
+                            else:
+                                act.hoursWorked = 0
+                            if actDate:
+                                act.date =  DT.strptime(actDate, "%Y-%m-%d").date() 
+                            if teamID:
+                                act.team_id = int(teamID)
+                            else:
+                                act.team_id = None
+                            if volunteerID:
+                                act.volunteer_id = int(volunteerID)
+                            else:
+                                act.volunteer_id = None
+                            with transaction.atomic():
+                                act.save()
+                        elif action == 'Delete':
+                            #print('ActivityEditBean deleting')
+                            with transaction.atomic():
+                                act.deleteFlag=True
+                                act.save()
+                                #print('ActivityEditBean deleted')
+                        else:
+                            raise InvalidArgumentException('action')
+                    else:
+                        raise InvalidArgumentException('no activity with id ' + str(oid))
+                else:
+                    raise MissingParameterException('action not provided')     
+            else:
+                raise MissingArgumentException('name must not be blank or all spaces')
+        else:
+            raise MissingParameterException('oid not provided')     
+ 
+     
     
 class ConfigurablePropertiesBean(DefaultBean):
 
@@ -3793,6 +3939,7 @@ class TaskEditBean(DefaultBean):
             orgid = orgid.value
         oid = request.GET.get('id')
         #print('SkillEditBean setup ' + str(oid))
+        projectID = request.GET.get('projectID')
         if not oid:
             oid = self.sessionData.oid 
         task = self.of.getTask(oid=oid,dbo=True)
@@ -3815,7 +3962,7 @@ class TaskEditBean(DefaultBean):
         result['task'] = task
         result['taskSequence'] = task.taskSequence
         result['taskName'] = task.taskName
-        result['status'] = self.getTaskStatusSelect(task)
+        result['status'] = self.getTaskStatusSelect(task, projectID)
         if pts:
             result['plannedTaskStart'] = pts
         if ptf:
@@ -3828,16 +3975,16 @@ class TaskEditBean(DefaultBean):
             result['actualTaskStart'] = ats
         if atf:
             result['actualTaskFinish'] = atf
-        result['skills'] = self.getSkillSelect(task, org)
-        result['teams'] =  self.getTeamSelect(task, org)
-        result['volunteers'] = self.getVolunteersSelect(task, org)
-        result['availableResourcesLinks'] = self.getAvailableResourcesLinks(task,org)
-        result['assignedesources'] = self.getAssignedResources(task,org)
-        result['activities'] = self.getActivities(task,org)
-        result['subtasks'] = self.getsubtasks(task,org)
+        result['skills'] = self.getSkillSelect(task, org, projectID)
+        result['teams'] =  self.getTeamSelect(task, org, projectID)
+        result['volunteers'] = self.getVolunteersSelect(task, org,projectID)
+        result['availableResourcesLinks'] = self.getAvailableResourcesLinks(task,org,projectID)
+        result['assignedesources'] = self.getAssignedResources(task,org,projectID)
+        result['activities'] = self.getActivities(task,org,projectID)
+        result['subtasks'] = self.getsubtasks(task,org,projectID)
         return result
     
-    def getsubtasks(self,task, org):
+    def getsubtasks(self,task, org, projectID):
         result = ''
         if isinstance(task, Task):
             task = task.myDb
@@ -3851,13 +3998,13 @@ class TaskEditBean(DefaultBean):
                                 height=140,
                                 items=srtd,
                                 #extra=" onclick='checkForModal(this);return false;'",
-                                dest='taskEdit?cameFrom=task&taskID=' + str(task.taskID))
+                                dest='taskEdit?cameFrom=task&taskID=' + str(task.taskID) + '&projectID=' + str(projectID))
         return result 
     
     
-    def getActivities(self,task, org):
+    def getActivities(self,task, org, projectID):
         result = ''
-        acts = self.of.getActivities(task, org=None,dbo=True)
+        acts = self.of.getActivities(task, org=org,dbo=True)
         #print('TaskEditBean getAvailableResources ' + str(resources))
         if acts:
             result = super().multiColumnTableRows2 (
@@ -3866,10 +4013,10 @@ class TaskEditBean(DefaultBean):
                                 height=140,
                                 items=acts,
                                 #extra=" onclick='checkForModal(this);return false;'",
-                                dest='activityEdit?cameFrom=task&taskID=' + str(task.taskID))
+                                dest='activityEdit?cameFrom=task&taskID=' + str(task.taskID) + '&projectID=' + str(projectID))
         return result 
     
-    def getAssignedResources(self,task, org):
+    def getAssignedResources(self,task, org, projectID):
         result = ''
         resources = self.of.getAssignedProjectResources(org)
         #print('TaskEditBean getAvailableResources ' + str(resources))
@@ -3880,10 +4027,10 @@ class TaskEditBean(DefaultBean):
                                 height=140,
                                 items=resources,
                                 extra=" onclick='return checkForModal(this);'",
-                                dest='releaseResource?cameFrom=task&taskID=' + str(task.taskID))
+                                dest='releaseResource?cameFrom=task&taskID=' + str(task.taskID) + '&projectID=' + str(projectID))
         return result 
     
-    def getAvailableResourcesLinks(self,task, org):
+    def getAvailableResourcesLinks(self,task, org, projectID):
         result = ''
         resources = self.of.getAvailableProjectResources(org)
         #print('TaskEditBean getAvailableResourcesLinks ' + str(resources))
@@ -3894,10 +4041,10 @@ class TaskEditBean(DefaultBean):
                                 height=140,
                                 items=resources,
                                 extra=" onclick='return checkForModal(this);'",
-                                dest='assignResource?cameFrom=task&taskID=' + str(task.taskID))
+                                dest='assignResource?cameFrom=task&taskID=' + str(task.taskID) + '&projectID=' + str(projectID))
         return result 
     
-    def getVolunteersSelect(self,task, org):
+    def getVolunteersSelect(self,task, org, projectID):
         taskVolunteers = list(task.volunteers.all())
         volunteers = self.of.getVolunteers(org,dbo=True)
         s = '\n<label for="volunteers" sstyle="display: blockmargin-bottom: 5px">volunteers</label>&nbsp;'
@@ -3916,7 +4063,7 @@ class TaskEditBean(DefaultBean):
         return s
     
     
-    def getTeamSelect(self,task, org):
+    def getTeamSelect(self,task, org, projectID):
         taskTeams = list(task.teams.all())
         teams = self.of.getTeams(org,dbo=True)
         s = '\n<label for="teams" style="display: blockmargin-bottom: 5px">Teams</label>&nbsp;'
@@ -3934,7 +4081,7 @@ class TaskEditBean(DefaultBean):
         s += '\n</select'
         return s
     
-    def getSkillSelect(self,task, org):
+    def getSkillSelect(self,task, org, projectID):
         taskSkills = list(task.skills.all())
         skills = self.of.getSkills(org,dbo=True)
         s = '\n<label for="taskSkills" style="display: blockmargin-bottom: 5px">Skills:</label>&nbsp;'
@@ -3952,10 +4099,10 @@ class TaskEditBean(DefaultBean):
         s += '\n</select'
         return s
     
-    def getTaskStatusSelect(self,task):
+    def getTaskStatusSelect(self,task, projectID):
         statuses = self.of.getTaskStatuses(dbo=True)
         s = '\n<label for="taskStatus"><Task Status:/label>&nbsp'
-        s += '\n<select name="taskStatus" id="taskStatus" size="1" required>' 
+        s += '\n<select name="taskStatus" id="taskStatus" size="1">' 
         s += '\n<option value=""'
         if not task.taskStatus_id:
             s += ' disabled selected '
