@@ -10,6 +10,7 @@ urlpatterns = [
     path("dash", views.dashboard_view, name="dashboard"),
     path("vs/activityEdit", views.ActivityEditView.as_view(), name="activityEdit"),
     path("vs/activityUpdate", views.ActivityUpdateView.as_view(), name="activityUpdate"),
+    path("vs/addHousehold", views.AddHouseholdView.as_view(), name="addHousehold"),
     path("vs/addLocation", views.AddLocationView.as_view(), name="addLocation"),
     path("vs/addLogin", views.AddLoginView.as_view(), name="addLogin"),
     path("vs/addOrganization", views.AddOrganizationView.as_view(), name="addOrganization"),

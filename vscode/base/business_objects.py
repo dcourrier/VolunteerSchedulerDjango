@@ -11070,19 +11070,23 @@ class ObjectFactory(VSBase):
             result.append(Volunteer(dbo))
         return result
                  
-    def getNewHousehold(self, first, last, uid, org):
+    def getNewHousehold(self, first, last, uid, org, dbo=False):
         orgid = self.getOrgid(org)
         add = DbAddress.objects.create(
                         addressCreateUser=uid,
                         addressUpdateUser=uid)
-        dbo = DbHousehold.objects.create(
+        db = DbHousehold.objects.create(
                         householdCreateUser=uid,
                         householdUpdateUser=uid,
                         householdFirstName=first,
                         householdLastName=last,
                         address_id=add.addressID,
                         organization_id=orgid)
-        return Household(dbo)
+        if dbo:
+            result = db
+        else: 
+            result = Household(db)
+        return result
     
     def getLocation(self, oid=None, name=None, org=None, dbo=False):
         result = None
@@ -12022,10 +12026,12 @@ class ObjectFactory(VSBase):
     
     def getNewVolunteer(self,  h, uid, org, fName=None, lName=None,dbo=False):
         orgid = self.getOrgid(org)
+        if isinstance(h,Household):
+            h = h.myDb
         db = DbVolunteer.objects.create(
             volunteerCreateUser=uid,
             volunteerUpdateUser=uid,
-            household_id=h.getHouseholdID(),
+            household_id=h.householdID,
             organization_id=orgid)
         if fName:
             db.volunteerFirstName = fName

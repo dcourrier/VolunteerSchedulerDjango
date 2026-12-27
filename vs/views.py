@@ -91,6 +91,39 @@ class ActivityUpdateView(View):
             return render(request, "vs/activityEdit.html", context)
 
           
+class AddHouseholdView(View):
+    def __init__(self):
+        super().__init__()
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        #print('AddHouseholdView post')
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = HouseholdsBean(request)
+        try: 
+            with transaction.atomic():
+                context = bean.submit(request)
+            if context.get('err'):
+                emsg = context.get('errorMessage')           
+                context = bean.setup()
+                context['err'] = True
+                context['errMsg'] = emsg
+                result = render(request, 'vs/households.html', context)
+                #print('AddHouseholdView no except'  + str(context))
+                return result
+            return redirect('/vs/households')
+        except Exception as err: 
+            context = bean.setup()
+            context['err'] = True
+            context['errMsg'] = str(err)
+            #print('AddHouseholdView except'  + str(context))
+            return render(request, 'vs/households.html', context)
+  
+          
 class AddLocationView(View):
     def __init__(self):
         super().__init__()
@@ -688,8 +721,8 @@ class HouseholdsView(View):
         return self.post(request, *args, **kwargs)
     
     def post(self, request, *args, **kwargs):
-        bean = HomeBean(request)
-        if bean.isVolunteerUser():
+        bean = HouseholdsBean(request)
+        if HomeBean(request).isVolunteerUser():
             return render(request, 'vs/volunteerHome')
         context = bean.setup()
         return render(request, "vs/households.html", context)        

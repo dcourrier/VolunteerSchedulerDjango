@@ -3,7 +3,48 @@
 <script type="text/javascript">
 	function loaded() {}
 </script>
-{% VSAuthorizer _type=VIEW_HOUSEHOLDS %}  
+{% VSAuthorizer _type=Add_HOUSEHOLDS %}
+<form action="/vs/addHousehold" method="POST">
+{% csrf_token %}
+    <table align="center" cellpadding="5">
+    	<c-errorMessage :err='err'></c-errorMessage> 
+        <th><h4>Add Household</h4></th>
+        <tr>
+            <td>
+                <label for="firstName">First Name:</label>&nbsp;
+                <input type='text' 
+	                	id="firstName"
+	                	name='first' 
+					    maxlength="255"
+					  	size="30"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <label for="lastName">Last Name:</label>&nbsp;
+                <input type='text' 
+                    	class="reset-style" 
+	                	id="lastName"
+	                	name='last' 
+					    maxlength="255"
+					  	size="30"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <input type='submit' 
+                    class="reset-style" 
+                    value="Save"/>&nbsp;
+                <button type='button' 
+                    styleClass="reset-style"  
+                    onclick="window.location.href='/vs/home/'">
+                    	Cancel
+                    </button>
+            </td></tr>
+    </table>
+<form>
+{%VSAuthorizer_end%} 
+{% VSAuthorizer _type=VIEW_HOUSEHOLDS %}    
 {{households|safe}}
 {%VSAuthorizer_end%}  
 {% endcotton %}

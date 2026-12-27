@@ -2030,7 +2030,64 @@ class HomeBean(DefaultBean):
 
     def redirect(self):
         return "volunteerDetails?cameFrom=home&id=" + self.getVolunteer().getID()    
-   
+      
+    
+class HouseholdsBean(DefaultBean):
+    
+    def __init__(self,request):
+        super().__init__(request)
+        
+    def setup(self):
+        result = {
+            'err':False,
+            'households' : self.getTable()
+            }
+        return result
+        
+    def submit(self, request):
+        result = {'err': False}
+        error = False
+        errorMessage = ""
+        first = request.POST.get('first')
+        last = request.POST.get('last')
+        if first is None or not first.strip():
+            error = True
+            errorMessage = 'First name missing'
+        if last is None or not last.strip():
+            error = True
+            errorMessage += '\nLast name missing'
+        if error:
+            result['err'] = True
+            result['errorMessage']=errorMessage    
+        else:
+            try:
+                me = self.sessionData.getCurrentLogin()
+                if isinstance(me,Login):
+                    me = me.myDb
+                uid = me.loginID
+                org = self.sessionData.organization
+                h = self.of.getNewHousehold(first, last, uid, org)
+                self.of.getNewVolunteer(h, uid, org, first, last, dbo=True)
+                login = "".join((first + last).split())
+                name = first + ' ' + last
+                self.of.getNewLogin(login,name,uid, 'Password1','secret', org,dbo=True)
+            except Exception as e:
+                super().handleException(e)
+                result['err'] = True
+                result['errorMessage']=str(e) 
+        return result
+    
+    def getTable(self):
+        #print(self.sessionData.orgs)
+        org = self.sessionData.organization
+        items = self.of.getHouseholds(org=org, dbo=True)
+        return self.multiColumnTableRows("households",
+                size=5,
+                items=items,
+                style='class=listTable',
+                dest="/vs/householdEdit?cameFromHome=False&cameFromHouseholds=true")
+    
+  
     
 class LocationEditBean(DefaultBean):
     
