@@ -1732,10 +1732,10 @@ class ActivityEditBean(DefaultBean):
         actDate = request.POST.get('date')  
         teamID = request.POST.get('teamID')
         volunteerID = request.POST.get('volunteerID')    
-        print('ActivityEditBean oid ' + str(oid) + ' action ' + str(action) \
+        '''print('ActivityEditBean oid ' + str(oid) + ' action ' + str(action) \
               + ' name ' + str(name) + ' hoursWorked ' + str(hoursWorked)\
               + ' description "' + str(description) + '" date ' + str(actDate)\
-              + ' teamID ' + str(teamID) + ' volunteerID ' + str(volunteerID))
+              + ' teamID ' + str(teamID) + ' volunteerID ' + str(volunteerID))'''
         if oid:
             if name and len(name.strip()) > 1:
                 if action:
