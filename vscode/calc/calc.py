@@ -37,10 +37,7 @@ class OrganizationBuilder(VSBase):
         org.setCreateDate(super().now())
         org.setUpdateDate(super().now())
         org.save()
-        liNew = of.getNewLogin("Admin",uid,org)
-        liNew.setLoginName("Admin")
-        liNew.setPassword("Password1")
-        liNew.setSecret("secret")
+        liNew = of.getNewLogin("Admin", "Admin", uid, "Password1", "secret", org)
         liNew.setLastChange(super().now())
         liNew.setLoginCreateDate(super().now())
         liNew.setLoginUpdateDate(super().now())
@@ -49,10 +46,7 @@ class OrganizationBuilder(VSBase):
         ls = ValueTableManager().getValue("LoginStatus", str(LoginStatus.STATUS_READY))
         liNew.setLoginStatus(ls)
         liNew.save()
-        liNew2 = of.getNewLogin("SystemUtilities",uid,org)
-        liNew2.setLoginName("System Utilities")
-        liNew2.setPassword("Password1")
-        liNew2.setSecret("secret")
+        liNew2 = of.getNewLogin("SystemUtilities", "System Utilities", uid, "Password1", "secret", org)
         liNew2.setLastChange(super().now())
         liNew2.setLoginCreateDate(super().now())
         liNew2.setLoginUpdateDate(super().now())
@@ -246,16 +240,15 @@ class VolunteerLoginManager(VSBase):
             li = vol.getLogin()
             if not li:
                 name = "".join(vol.getVolunteerName().split())
-                li = self.of.getNewLogin()
-                li.setLogin(name)
-                li.setOrganization(vol.getOrganization())
-                li.setLoginName(vol.getVolunteerName())
-                li.setSecret(name)
                 if len(name) > 20:
-                    li.setSecret("secret")
+                    sec ="secret"
                 else:
-                    li.setSecret(name)
-                li.setPassword("Password1")
+                    sec = name
+                li = self.of.getNewLogin(name, 
+                                         vol.getVolunteerName(), 
+                                         1, "Password1", 
+                                         sec, 
+                                         vol.getOrganization())
                 li.setLastChange(DT.now())
                 li.setLoginCreateUser(loginId)
                 li.setLoginUpdateUser(loginId)
