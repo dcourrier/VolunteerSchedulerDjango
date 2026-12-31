@@ -11793,12 +11793,15 @@ class ObjectFactory(VSBase):
         return result
     
 
-    def getHousehold(self, oid):
+    def getHousehold(self, oid, dbo=False):
         result = None
         try:
-            dbo = DbHousehold.objects.exclude(deleteFlag=True).filter(pk=oid).first()
-            if dbo:
-                result = Household(dbo)
+            db = DbHousehold.objects.exclude(deleteFlag=True).filter(pk=oid).first()
+            if db:
+                if dbo:
+                    result = db
+                else:
+                    result = Household(db)
         except:
             pass
         return result

@@ -4,7 +4,7 @@
 	function loaded() {}
 </script>
 {% VSAuthorizer _type=Add_HOUSEHOLDS %}
-<form action="/vs/addHousehold" method="POST">
+<form action="/vs/addHousehold?cameFromHousehold='true'" method="POST">
 {% csrf_token %}
     <table align="center" cellpadding="5">
     	<c-errorMessage :err='err'></c-errorMessage> 

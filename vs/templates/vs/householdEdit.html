@@ -1,0 +1,108 @@
+{% load VSAuthorizer %}
+{% cotton basicLayout title='Household Edit' help='/vs/help?householdEdit'%}
+<script type="text/javascript">
+	function loaded() {}
+</script>
+{% VSAuthorizer _type=UPDATE_HOUSEHOLD %}
+<form action='/vs/householdUpdate' method='post'>
+{% csrf_token %}
+    <input type="hidden" id="id" name="id" value="{{oid}}"/>
+	<table class='centered'>
+        <c-errorMessage :err='err'></c-errorMessage>
+    	<tr><td>                               
+        	<table align="center">
+           		<th colspan="6"><h3>Household</h3></th>
+            	<tr>
+                	<td width="10%">
+                 		<label for="first">First Name:</label>
+                     </td>
+                     <td>        
+	                     <input type='text' 
+	                     			id="first" 
+	                     			name='first'
+	                                size="25"
+	                                maxlength="250"
+	                                value="{{ firstName }}" 
+                                    required="false"/>
+                       </td>
+                       <td width="2%"/>
+                       <td width="10%">
+                       		<label for="last">Last Name:</label>
+                       </td> 
+                       <td>             
+	                        <input type='text' 
+	                        		id="last" 
+	                        		name='last'
+	                                size="25"
+	                                maxlength="250"
+	                                value="{{ lastName}}" 
+	                                required="false"/>
+                     	</td>
+                  </tr>
+                  <c-address :address='{{ address }}'></c-address> 
+                  <tr><td colspan="5" align="center">
+	                	<input type="submit" 
+		                	class="reset-style"
+		                	name="action" 
+		                	value="Save"/>&nbsp;
+{% VSAuthorizer2 _type=DELETE_HOUSEHOLD %}
+						<input type="submit" 
+							class="reset-style"
+							name="action" 
+							value="Delete"/>&nbsp;
+{% VSAuthorizer2_end %}
+	                    <button 
+		                    type="button" 
+		                    {% if cameFromHome == 'True' %}
+		                    	onclick="window.location.href='home'">
+		                    {% else %}
+		                    	onclick="window.location.href='households'">
+		                    {% endif %}
+	                    	Cancel
+	                    </button>
+        	</td><td colspan="2"/></tr>
+    	<tr><td colspan="6"/></tr>
+   	</table>
+</form>
+{%VSAuthorizer_end%}
+{% VSAuthorizer _type=ADD_VOLUNTEER %}
+<form action='/vs/addVolunteer' method='post'>
+{% csrf_token %}
+    <input type="hidden" id="oid" name="oid" value="{{oid}}"/>
+    <input type="hidden" id="cameFromHome=" name="cameFromHome=" value="householdEdit"/>
+    <table class='centered'>
+    	<th colspan="5"><h3>Add a Volunteer</h3></th>
+    <tr>
+        <td width="10%">
+            <label for="volFirst">First Name:</label>
+        </td>
+        <td>        
+            <input type='text' id="volFirst"
+            			 name='volFirst' 
+                         size="25"
+                         maxlength="250"/>
+        </td>
+        <td width="2%"/>
+        <td width="10%">
+            <label for="volLast">Last Name:</label>
+        </td> 
+        <td>             
+            <input type='text' id="volLast"
+            			 name='volLast' 
+                         size="25"
+                         maxlength="250"/>
+        </td>
+    </tr>
+    <tr><td colspan="5" align="center">
+            <input type='submit' 
+    			class="reset-style"
+                value="Add">
+        </td><td colspan="2"/></tr>
+	 <tr><td colspan="6"/></tr>
+	</table>
+</form>
+{%VSAuthorizer_end%}
+{% VSAuthorizer _type=UPDATE_VOLUNTEER %}
+{{ volunteers|safe }}
+{%VSAuthorizer_end%}  
+{% endcotton %}

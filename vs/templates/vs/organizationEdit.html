@@ -1,4 +1,4 @@
- {% load VSAuthorizer %}
+{% load VSAuthorizer %}
 {% cotton basicLayout title='Organization Edit' help='/vs/help?organizationEdit'%}
 <script type="text/javascript">
 	function loaded() {}
@@ -23,12 +23,12 @@
                 	<input type="submit" 
                 	class="reset-style"
                 	name="action" 
-                	value="Save"/>&nbsp
+                	value="Save"/>&nbsp;
 {% VSAuthorizer2 _type=DELETE_ORGANIZATON %}
 					<input type="submit" 
 					class="reset-style"
 					name="action" 
-					value="Delete"/>&nbsp
+					value="Delete"/>&nbsp;
 {% VSAuthorizer2_end %}
                     <button 
 	                    type="button" 

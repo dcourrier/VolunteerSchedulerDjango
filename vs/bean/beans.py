@@ -21,8 +21,7 @@ class VSBaseBean(VSBase):
         self.of = ObjectFactory()
          
     def handleException(self, err):
-        super().handleException(err)        
-
+        super().handleException(err)
 
 class SkillCount(VSBase):
 
@@ -1634,6 +1633,65 @@ class DefaultBean(SessionDataBean):
         self.sessionData.currentLogin = None
         return Login.LOGIN_MAIN
  
+ 
+class AddressBean(DefaultBean):
+    def __init__(self, request):
+        super().__init__(request)
+
+    def setup(self, address):
+        if isinstance(address, Address):
+            address = address.myDb
+        result = {}
+        if address:
+            result['address'] = address
+            if address.street:
+                result['street'] = address.street
+            if address.addressLineTwo:
+                result['addressLineTwo'] = address.addressLineTwo
+            if address.city:
+                result['city'] = address.city
+            if address.state:
+                result['state'] = address.state
+            if address.postalCode:
+                result['postalCode'] = address.postalCode
+            if address.phone:
+                result['phone'] = address.phone
+            if address.mobilePhone:
+                result['mobilePhone'] = address.mobilePhone
+            if address.fax:
+                result['fax'] = address.fax
+            if address.pager:
+                result['pager'] = address.pager
+            if address.email:
+                result['email'] = address.email
+        return result
+
+    def setAddressValues(self, request, address):
+        if address and request:
+            if isinstance(address, Address):
+                address = address.myDb
+            street = request.POST.get("street")
+            addressLineTwo = request.POST.get("addressLineTwo")
+            city = request.POST.get("city")
+            state = request.POST.get("state")
+            postalCode = request.POST.get("postalCode")
+            phone = request.POST.get("phone")
+            mobilePhone = request.POST.get("mobilePhone")
+            fax = request.POST.get("fax")
+            pager = request.POST.get("pager")
+            email = request.POST.get("email")
+            address.street = street
+            address.addressLineTwo = addressLineTwo
+            address.city = city
+            address.state = state
+            address.postalCode = postalCode
+            address.phone = phone
+            address.mobilePhone = mobilePhone
+            address.fax = fax
+            address.pager = pager
+            address.email = email
+            add=Address(address)
+            add.save()#this should force attribute validatiobs & may throw an exception
     
 class ActivityEditBean(DefaultBean):
     
@@ -2016,7 +2074,7 @@ class HomeBean(DefaultBean):
                 8,
                 125,
                 self.getHouseholds(),
-                "/vs/householdDetails.html" +  "?cameFromHome=True",
+                "/vs/householdEdit" +  "?cameFromHome=True",
                 style='class=listTable')
     
     def getVolunteersTable(self):
@@ -2024,13 +2082,100 @@ class HomeBean(DefaultBean):
                 8,
                 125,
                 self.getVolunteers(),
-                "/vs/volunteerDetails.html" + "?cameFromHome=True",
+                "/vs/volunteerDetails.html" + "?cameFromHome=true",
                 style='class=listTable')
     
 
     def redirect(self):
-        return "volunteerDetails?cameFrom=home&id=" + self.getVolunteer().getID()    
-      
+        return "volunteerDetails?cameFromhome=true&id=" + self.getVolunteer().getID()    
+
+    
+class HouseholdEditBean(AddressBean):
+    
+    def __init__(self, request):
+        super().__init__(request)
+        
+    def setup(self):
+        request = self.sessionData.request
+        org = self.sessionData.organization
+        orgid = org.organizationID
+        if isinstance(org, Organization):
+            orgid = orgid.value
+        oid = request.GET.get('id')
+        cameFromHouseholds = request.GET.get('cameFromHouseholds')
+        if cameFromHouseholds and cameFromHouseholds.lower() == 'true':
+            pass
+        else:
+            cameFromHouseholds = 'false'
+            
+        cameFromHome = request.GET.get('cameFromHome')
+        if cameFromHome and cameFromHome.lower() == 'true':
+            pass
+        else:
+            cameFromHome = 'false'
+            
+        #print('HouseholdEditBean setup ' + str(oid))
+        if not oid:
+            oid = self.sessionData.oid
+        else:
+            self.sessionData.oid = oid 
+        hh = self.of.getHousehold(oid=oid,dbo=True)
+        #print('HouseholdEditBean setup ' + str(hh.address))
+        address = None
+        if hh:
+            address = hh.address
+            if not address and hh.address_id:
+                address - self.of.getAddress(hh.address_id, dbo=True) 
+        result = super().setup(address)
+        result['oid'] = oid
+        result['household'] = hh
+        result['firstName'] = hh.householdFirstName
+        result['lastName'] = hh.householdLastName
+        result['cameFromHome'] = cameFromHome
+        result['orgID'] = orgid
+        result['volunteers'] = self.getTable(hh,cameFromHome, cameFromHouseholds)
+        return result
+    
+    def getTable(self, hh,cameFromHome, cameFromHouseholds):
+        result = ''
+        dArgs = '?cameFromHouseholds=' + str(cameFromHouseholds)
+        dArgs += '&cameFromHome=' + str(cameFromHome)
+        if hh and hh.volunteers.all():
+            result = self.multiColumnTableRows("Volunteers",
+                    size=5,
+                    items=hh.volunteers.all(),
+                    style='class=listTable',
+                    dest="/vs/volunteerEdit" + dArgs) 
+        return result
+     
+    def submit(self):
+        request = self.sessionData.request
+        oid = request.POST.get('id')  
+        action = request.POST.get('action')
+        #print('HouseholdEditBean oid ' + str(oid) + ' action ' + str(action) + ' name ' + str(name))
+        if oid:
+            if action:
+                hh = self.of.getHousehold(oid=oid)
+                if action == 'Save':
+                    #print('HouseholdEditBean submit ' + str(request.POST))
+                    fName = request.POST.get('first')
+                    lName = request.POST.get('last')
+                    hh.setHouseholdFirstName(fName)
+                    hh.setHouseholdLastName(lName)
+                    super().setAddressValues(request, hh.getAddress())
+                    #print('HouseholdEditBean post: ' + str(request.POST))
+                    with transaction.atomic():
+                        hh.save()
+                elif action == 'Delete':
+                    with transaction.atomic():
+                        hh.delete()
+                else:
+                    raise InvalidArgumentException('action must be Save or Delete')
+            else:
+                raise MissingParameterException('action not specified')
+        else:
+            raise MissingParameterException('oid not specified')     
+       
     
 class HouseholdsBean(DefaultBean):
     
@@ -2081,12 +2226,11 @@ class HouseholdsBean(DefaultBean):
         #print(self.sessionData.orgs)
         org = self.sessionData.organization
         items = self.of.getHouseholds(org=org, dbo=True)
-        return self.multiColumnTableRows("households",
+        return self.multiColumnTableRows("Households",
                 size=5,
                 items=items,
                 style='class=listTable',
-                dest="/vs/householdEdit?cameFromHome=False&cameFromHouseholds=true")
-    
+                dest="/vs/householdEdit?cameFromHome=False&cameFromHouseholds=true")    
   
     
 class LocationEditBean(DefaultBean):

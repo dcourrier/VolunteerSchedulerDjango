@@ -424,7 +424,8 @@ class DbVolunteer(models.Model):
     household = models.ForeignKey(DbHousehold, 
                                   on_delete=models.CASCADE,
                                   blank=True,
-                                  null=True)
+                                  null=True,
+                                   related_name='volunteers')
     login = models.OneToOneField(DbAddress, 
                                    on_delete=models.CASCADE,
                                    null=True,
@@ -433,7 +434,8 @@ class DbVolunteer(models.Model):
     organization = models.ForeignKey(DbOrganization, 
                                      on_delete=models.CASCADE,
                                       blank=True,
-                                      null=True)
+                                      null=True,
+                                   related_name='volunteers')
     skills = models.ManyToManyField('DbVolunteerSkill',
                                     related_name='volunteers',
                                   blank=True)                    

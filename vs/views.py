@@ -527,7 +527,40 @@ class AddTeamView(View):
             else:
                 tgt = '/vs/projects.html'
             return render(request, tgt, context)
+  
+                    
+class AddVolunteerView(View):
+    def __init__(self):
+        super().__init__()
 
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('AddLocationView post')
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = VolunteerBean(request)
+        try: 
+            with transaction.atomic():
+                context = bean.submit()
+            if context.get('err'):
+                emsg = context.get('errMsg')           
+                context = bean.setup()
+                context['err'] = True
+                context['errMsg'] = emsg
+                result = render(request, 'vs/householdEdit.html', context)
+                # print('AddLocationView no except'  + str(result))
+                return result
+            return redirect('/vs/locations')
+        except Exception as err: 
+            context = bean.setup()
+            context['err'] = True
+            context['errMsg'] = str(err)
+            # print('AddLocationView except'  + str(context))
+            return render(request, 'vs/resources.html', context)
+          
    
 class AssignResourceView(View):
     def __init__(self):
@@ -711,7 +744,28 @@ class Home(View):
         except NeedOrganizationException:
             return redirect("/vs/organizationSelect")
         return render(request, "vs/home.html", context)
-
+ 
+            
+class HouseholdEditView(View):
+    def __init__(self):
+        super().__init__()
+    
+    def post(self, request, *args, **kwargs):
+        return  self.get(request, *args, **kwargs)
+    
+    def get(self, request, *args, **kwargs):
+        try:
+            hBean = HomeBean(request)
+            if hBean.isVolunteerUser():
+                return render(request, 'vs/volunteerHome')
+        except NeedOrganizationException:
+            bean = OrganizationSelectionBean(request)
+            context = bean.setup()
+            return render(request, "vs/organizationSelect.html", context)
+        bean = HouseholdEditBean(request)
+        context = bean.setup()                  
+        return  render(request, "vs/householdEdit.html", context)
+   
          
 class HouseholdsView(View):
     def __init__(self):
@@ -726,6 +780,50 @@ class HouseholdsView(View):
             return render(request, 'vs/volunteerHome')
         context = bean.setup()
         return render(request, "vs/households.html", context)        
+   
+                
+class HouseholdUpdateView(View):
+    def __init__(self):
+        super().__init__()
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        # print('LocationUpdateView')
+        oid = request.POST.get('oid')
+        SessionData().oid = oid
+        hBean = HomeBean(request)
+        if hBean.isVolunteerUser():
+            return render(request, 'vs/volunteerHome')
+        bean = HouseholdEditBean(request)
+        cfHouse = None
+        cfHome = None
+        try: 
+            with transaction.atomic():
+                bean.submit()
+                cfHouse = request.POST.get('cameFromHouseholds')
+                cfHome = request.POST.get('cameFromHome')
+            qryStr = '?cameFromHouseholds='
+            if cfHouse and cfHouse.lower() == 'true':
+                qryStr = "true"
+            else:  
+                qryStr += 'false'
+            qryStr += '&cameFromHome='
+            if cfHome and cfHome.lower() == 'true':
+                qryStr = "true"
+            else:  
+                qryStr += 'false'
+                
+            return redirect('/vs/households' + qryStr)
+        except Exception as err:
+            traceback.print_exc()   
+            context = bean.setup()
+            context['oid'] = oid                      
+            context['err'] = True 
+            context['errMsg'] = str(err)
+            # print('LocationUpdateView handling err')
+            return render(request, "vs/resourceEdit.html", context)
     
             
 class LocationEditView(View):
@@ -1304,6 +1402,7 @@ class ResourceUpdateView(View):
             context['errMsg'] = str(err)
             # print('LocationUpdateView handling err')
             return render(request, "vs/resourceEdit.html", context)
+  
                 
 class SecurityGroupEditView(View):
     def __init__(self):
