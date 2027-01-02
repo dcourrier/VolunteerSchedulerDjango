@@ -68,8 +68,9 @@
 {% VSAuthorizer _type=ADD_VOLUNTEER %}
 <form action='/vs/addVolunteer' method='post'>
 {% csrf_token %}
-    <input type="hidden" id="oid" name="oid" value="{{oid}}"/>
-    <input type="hidden" id="cameFromHome=" name="cameFromHome=" value="householdEdit"/>
+    <input type="hidden" id="id" name="id" value="{{oid}}"/>
+    <input type="hidden" id="cameFromHome" name="cameFromHome" value="{{ cameFromHome }}"/>
+    <input type="hidden" id="cameFromHousehold" name="cameFromHousehold" value="{{ cameFromHousehold }}"/>
     <table class='centered'>
     	<th colspan="5"><h3>Add a Volunteer</h3></th>
     <tr>

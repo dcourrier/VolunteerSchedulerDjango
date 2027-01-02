@@ -12027,7 +12027,10 @@ class ObjectFactory(VSBase):
             for db in dbos:
                 result.append(Task(db))
     
-    def getNewVolunteer(self,  h, uid, org, fName=None, lName=None,dbo=False):
+    def getNewVolunteer(self,  h, uid, org, fName=None, lName=None, dbo=False):
+        return self.createVolunteer(h, uid, org, fName, lName, dbo)
+    
+    def createVolunteer(self, h, uid, org, fName=None, lName=None, dbo=False):
         orgid = self.getOrgid(org)
         if isinstance(h,Household):
             h = h.myDb

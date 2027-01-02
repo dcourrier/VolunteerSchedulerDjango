@@ -541,25 +541,50 @@ class AddVolunteerView(View):
         hBean = HomeBean(request)
         if hBean.isVolunteerUser():
             return render(request, 'vs/volunteerHome')
-        bean = VolunteerBean(request)
+        bean = VolunteerEditBean(request)
+        rtn = 'vs/householdEdit'
+        rtnEnd = ''
+        cfHH = request.POST.get('cameFromHouseholds')
+        cfHome = request.POST.get('cameFromHome')
+        hhid = request.POST.get('id')
+        if hhid:
+            try:
+                f = float(hhid)
+                bean.sessionData.oid = int(hhid)
+                context = HouseholdEditBean(request).setup()
+            except:
+                pass
         try: 
+            rtn += '?id='
+            rtn += str(hhid)
+            if cfHH and cfHH.lower() == 'true':
+                cfHH = True
+            else:
+                cfHH = False
+            if cfHH:
+                rtnEnd += '&cameFromHouseholds="true"'
+            elif cfHome:
+                rtnEnd += '&cameFromHome="true"'
             with transaction.atomic():
-                context = bean.submit()
+                context = bean.add(context)
             if context.get('err'):
-                emsg = context.get('errMsg')           
-                context = bean.setup()
+                emsg = context.get('errMsg') 
+                context['oid'] = hhid
+                context['camefrom'] = rtnEnd
                 context['err'] = True
                 context['errMsg'] = emsg
-                result = render(request, 'vs/householdEdit.html', context)
-                # print('AddLocationView no except'  + str(result))
+                rtn = 'vs/householdEdit.html' 
+                result = render(request, rtn , context)
+                #print('AddVolunteerView '  + str(context))
                 return result
-            return redirect('/vs/locations')
+            return redirect(rtn)
         except Exception as err: 
+            bean.handleException(err)
             context = bean.setup()
             context['err'] = True
             context['errMsg'] = str(err)
             # print('AddLocationView except'  + str(context))
-            return render(request, 'vs/resources.html', context)
+            return render(request, '/vs/householdEdit.html?id=' + str(hhid) + rtnEnd, context)
           
    
 class AssignResourceView(View):

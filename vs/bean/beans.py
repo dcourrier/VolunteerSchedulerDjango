@@ -340,13 +340,11 @@ class SessionData(VSBaseBean):
             self.errorMessage = None
             self.eventID = None
             self.householdID = None
-            self.householdID = None
             self.ID = None
             self.initialized = False
             self.initialProjectStatus = None
             self.jobID = None
             self.locationID = None
-            self.loginID = None
             self.loginID = None
             self.loginLevel = 10000
             self.oid = None
@@ -589,7 +587,7 @@ class SessionData(VSBaseBean):
         self.securityGroupIDs = securityGroupIDs    
 
     def getLoginId(self):
-        return self.loginId
+        return self.loginID
     
     def setLoginId(self, loginId):
         self.loginID = loginId
@@ -851,6 +849,13 @@ class  SessionDataBean(VSBaseBean):
             #logger.opt(exception=True).debug(e)
             result = False
         return result
+    
+    def isValidNumericString(self, s):    
+        try:
+            float(s)
+            return True
+        except ValueError:
+            return False
 
     def getTeamID(self):
         return self.sessionData.teamID
@@ -1638,7 +1643,7 @@ class AddressBean(DefaultBean):
     def __init__(self, request):
         super().__init__(request)
 
-    def setup(self, address):
+    def setupAddress(self, address):
         if isinstance(address, Address):
             address = address.myDb
         result = {}
@@ -2082,7 +2087,7 @@ class HomeBean(DefaultBean):
                 8,
                 125,
                 self.getVolunteers(),
-                "/vs/volunteerDetails.html" + "?cameFromHome=true",
+                "/vs/volunteerEdit" + "?cameFromHome=true",
                 style='class=listTable')
     
 
@@ -2098,27 +2103,29 @@ class HouseholdEditBean(AddressBean):
     def setup(self):
         request = self.sessionData.request
         org = self.sessionData.organization
-        orgid = org.organizationID
-        if isinstance(org, Organization):
-            orgid = orgid.value
+        orgid = self.of.getOrgid(org)
         oid = request.GET.get('id')
+        if not oid:
+            oid = self.sessionData.oid
+        else:
+            self.sessionData.oid = oid 
         cameFromHouseholds = request.GET.get('cameFromHouseholds')
+        if not cameFromHouseholds:
+            cameFromHouseholds = request.POST.get('cameFromHouseholds')
         if cameFromHouseholds and cameFromHouseholds.lower() == 'true':
             pass
         else:
             cameFromHouseholds = 'false'
             
         cameFromHome = request.GET.get('cameFromHome')
+        if not cameFromHome:
+            cameFromHome = request.POST.get('cameFromHome')
         if cameFromHome and cameFromHome.lower() == 'true':
             pass
         else:
             cameFromHome = 'false'
             
         #print('HouseholdEditBean setup ' + str(oid))
-        if not oid:
-            oid = self.sessionData.oid
-        else:
-            self.sessionData.oid = oid 
         hh = self.of.getHousehold(oid=oid,dbo=True)
         #print('HouseholdEditBean setup ' + str(hh.address))
         address = None
@@ -2126,7 +2133,7 @@ class HouseholdEditBean(AddressBean):
             address = hh.address
             if not address and hh.address_id:
                 address - self.of.getAddress(hh.address_id, dbo=True) 
-        result = super().setup(address)
+        result = super().setupAddress(address)
         result['oid'] = oid
         result['household'] = hh
         result['firstName'] = hh.householdFirstName
@@ -4697,3 +4704,106 @@ class TeamEditBean(DefaultBean):
                 raise MissingArgumentException('name must not be blank or all spaces')
         else:
             raise MissingParameterException('oid not provided')     
+
+    
+class VolunteerEditBean(AddressBean):
+    
+    def __init__(self, request):
+        super().__init__(request)
+        
+    def add(self, context):
+        request = self.sessionData.request
+        result = context
+        uid = super().getCurrentLoginId()
+        org = self.sessionData.organization
+        fName = request.POST.get('volFirst')
+        lName = request.POST.get('volLast')
+        hhid = request.POST.get('id')
+        if hhid:
+            try:
+                hhid = int(hhid) 
+                result['oid'] = hhid
+                result['id'] = hhid
+                self.sessionData.oid = hhid
+            except:
+                pass
+        err=False
+        errorMessage = ''
+        if not fName or not fName.strip():
+            err = True
+            errorMessage = 'First name not a valid string'
+        if not lName or not lName.strip():
+            err = True
+            errorMessage += '<br/>Last name not a valid string'
+        if not super().isValidNumericString(hhid):
+            err = True
+            errorMessage = '<br/>household ID not a valid numeric string' 
+        try:
+            hhid = int(hhid)   
+        except:
+            err = True
+            errorMessage = 'household ID not an integer'
+        if not err:
+            self.sessionData.oid = hhid
+            hh = self.of.getHousehold(oid=hhid, dbo=True)
+            if not hh:
+                err = True
+                errorMessage = 'no household with ID ' + str(hhid)
+            else:
+                result['oid'] = hhid
+                for vol in hh.volunteers.all():
+                    if vol.volunteerFirstName == fName and vol.volunteerLastName == lName:
+                        err = True
+                        errorMessage = 'household already has a volunteer named  ' + str(fName)\
+                        + ' ' + str(lName)
+                        break
+                if not err:
+                    self.of.createVolunteer(hh, uid, org, fName, lName)
+        if err:
+            result['err'] = True
+            result['errMsg'] = errorMessage
+        return result
+                 
+    def setup(self):
+        result = {}
+        request = self.sessionData.request
+        org = self.sessionData.organization
+        orgid = self.of.getOrgid(org)
+        oid = request.GET.get('id')
+        #print('LocationEditBean setup ' + str(oid))
+        if not oid:
+            oid = self.sessionData.oid
+        else:
+            self.sessionData.oid = oid 
+        vol = self.of.getVolunteer(oid=oid,dbo=True)
+        #print('LocationEditBean setup ' + str(loc))
+        result['oid'] = oid
+        result['firstName'] = vol.volunteerFirstName
+        result['lastName'] = vol.volunteerLastName
+        result['orgID'] = orgid
+        return result
+     
+    def submit(self):
+        request = self.sessionData.request
+        oid = request.POST.get('oid')  
+        action = request.POST.get('action') 
+        name = request.POST.get('name') 
+        #print('LocationEditBean oid ' + str(oid) + ' action ' + str(action) + ' name ' + str(name))
+        if oid:
+            if name and len(name.strip()) > 1:
+                if action:
+                    loc = self.of.getLocation(oid=oid)
+                    if action == 'Save':
+                        loc.setLocationName(name)
+                        with transaction.atomic():
+                            loc.save()
+                    elif action == 'Delete':
+                        with transaction.atomic():
+                            loc.delete()
+                    else:
+                        raise InvalidArgumentException('action')
+            else:
+                raise MissingArgumentException('name must not be blank or all spaces')
+        else:
+            raise MissingParameterException('oid not provided')     
+ 
